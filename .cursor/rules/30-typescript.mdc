@@ -1,0 +1,15 @@
+---
+description: TypeScript conventions
+globs: ["services/mcp-server/**/*.ts", "web/**/*.ts", "web/**/*.tsx"]
+alwaysApply: false
+---
+# TypeScript
+
+- `strict: true`. No `any`, no non-null `!` assertions, no `@ts-ignore`.
+- zod schemas for every MCP tool input and output. Infer types from schemas.
+- `eslint` and `prettier` must pass. `tsc --noEmit` must pass.
+- Named exports. No default exports except where Next.js requires them.
+- `async`/`await`, not `.then` chains.
+- Return typed errors from tools. Never throw raw strings.
+- Next.js: server components by default. Client components only for
+  interactivity.

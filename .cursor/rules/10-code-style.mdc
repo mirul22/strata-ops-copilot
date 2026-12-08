@@ -1,0 +1,26 @@
+---
+description: Code style so the code reads like a careful engineer wrote it
+alwaysApply: true
+---
+# Code style
+
+Write code the way a senior engineer on a small team would: plain, small,
+and easy to review.
+
+- Comments explain why, never what. Do not comment code that is obvious.
+- No emoji, banners, ASCII art or decorative separators in code or logs.
+- Docstrings only on public functions whose behaviour is not obvious from the
+  name and types. One or two lines.
+- No filler words in names, comments or messages: "comprehensive", "robust",
+  "seamless", "leverage", "enhanced", "utility", "helper", "manager" (unless it
+  is the strata manager role).
+- No placeholder code, `TODO` stubs, commented-out code, or unused imports.
+- Small functions with one job. Early returns over nested ifs.
+- Names come from the domain: unit, resident, arrears, ticket, notice,
+  contractor, booking, by-law, minutes.
+- Handle errors where you can do something about them. Do not wrap
+  everything in try/except.
+- Do not add config options, abstractions or interfaces "for later".
+- Keep each change small and focused on what was asked. Do not refactor
+  unrelated code.
+- Match the existing style of the file you are editing.

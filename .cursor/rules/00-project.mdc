@@ -1,0 +1,21 @@
+---
+description: Project context and honesty rules for strata-ops-copilot
+alwaysApply: true
+---
+# strata-ops-copilot
+
+Portfolio simulation of a forward-deployed engagement for a fictional Malaysian
+condo management office, Contoh Hartanah Sdn Bhd. All data is synthetic.
+Nothing here is legal advice or a real compliance product.
+
+- Domain is Malaysian strata/condo management only. No logistics, freight,
+  trucking or dispatch concepts, names or schemas.
+- Use only generic, public Strata Management Act 2013 concepts. Never write
+  wording that reads as legal advice.
+- All data comes from `data/generate.py`. Never add real names, IC numbers,
+  phone numbers, addresses or emails.
+- Everything must run with `LLM_PROVIDER=mock` and no API key. Tests never
+  call a real LLM.
+- Python: ingest, RAG, eval, API, agent loop. TypeScript: MCP server, web UI.
+- Prefer boring, well-known libraries over clever ones. Ask before adding a
+  new dependency.

@@ -1,0 +1,14 @@
+---
+description: Git and authorship rules
+alwaysApply: true
+---
+# Git
+
+The human owner writes and makes every commit.
+
+- Never run `git commit`, `git push`, `git rebase`, `git reset` or any
+  command that changes history or the remote.
+- Never add `Co-authored-by` trailers or mention Cursor or AI in commit
+  messages, code or docs.
+- When a change is ready, stop and suggest a commit message using the
+  commit-message skill. Do not commit it.

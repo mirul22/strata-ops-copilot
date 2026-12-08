@@ -1,0 +1,17 @@
+---
+description: Python conventions
+globs: ["services/api/**/*.py", "eval/**/*.py", "data/**/*.py"]
+alwaysApply: false
+---
+# Python
+
+- Python 3.12. Type hints on every function signature.
+- `ruff format` and `ruff check` must pass. `mypy --strict` must pass.
+- pydantic v2 for data models and validation. FastAPI for the API.
+- `logging` with structured fields, not `print`, except in CLI entry points.
+- `pathlib` over `os.path`. f-strings over `%` or `.format`.
+- Use `httpx` for HTTP. Set timeouts on every call.
+- pytest for tests. Plain `assert`. Fixtures in `conftest.py`. One behaviour
+  per test, named `test_<what>_<expected>`.
+- No mutable default arguments. No bare `except`.
+- Never log or send to an LLM an unredacted IC number or phone number.
