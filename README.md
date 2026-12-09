@@ -20,6 +20,7 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install --group dev
 python -m data.generate
+python -m ingest
 ```
 
 Checks:
@@ -27,6 +28,6 @@ Checks:
 ```
 ruff format --check .
 ruff check .
-mypy data
+mypy data ingest
 pytest
 ```
