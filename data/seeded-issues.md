@@ -60,7 +60,22 @@ should answer from either document without flagging a conflict.
 
 ## Totals to report
 
-The discovery assumptions say about 15% of ledger rows have problems. Once
-`generate.py` exists, add a table here with the planted count per ledger
-issue (SI-01 to SI-05), so the data-quality report can be checked against
-the planted numbers.
+The discovery assumptions say about 15% of ledger rows have problems.
+These are the rows `generate.py` planted in each ledger (seed 42), as
+listed in `data/out/answer_key_ledger.csv`, so the data-quality report can
+be checked against them. For SI-02 the count is the copied rows, not the
+originals. The unit labels in `residents.csv` (SI-01) are not included.
+
+| Issue | Meranti | Cempaka | Seroja | Total |
+|---|---|---|---|---|
+| SI-01 unit id variants | 480 | 315 | 135 | 930 |
+| SI-02 duplicate payments | 137 | 90 | 39 | 266 |
+| SI-03 negative or empty amounts | 137 | 90 | 39 | 266 |
+| SI-04 bad or empty dates | 206 | 135 | 58 | 399 |
+| SI-05 unknown units | 69 | 45 | 19 | 133 |
+| Planted rows | 1,029 | 675 | 290 | 1,994 |
+| All ledger rows | 7,064 | 4,642 | 1,985 | 13,691 |
+| Share planted | 14.6% | 14.5% | 14.6% | 14.6% |
+
+`data/out/answer_key_ledger.csv` has the row id, issue and true unit id of
+each planted row. It is for tests only. Ingest must never read it.

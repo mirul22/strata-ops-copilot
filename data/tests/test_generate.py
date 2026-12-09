@@ -1,10 +1,12 @@
 import re
 from collections import Counter, defaultdict
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from data.generate import (
+    BUILDINGS,
     REQUIRED_PARTS,
     AnswerKeyRow,
     Building,
@@ -135,7 +137,14 @@ def test_resident_ids_have_no_gaps(residents: list[Resident]) -> None:
 def test_same_seed_gives_identical_csv(tmp_path: Path) -> None:
     main(tmp_path / "a")
     main(tmp_path / "b")
-    for name in ("units.csv", "residents.csv", "answer_key.csv"):
+    names = [
+        "units.csv",
+        "residents.csv",
+        "answer_key.csv",
+        "answer_key_ledger.csv",
+        *(f"ledger_{b.code}.csv" for b in BUILDINGS),
+    ]
+    for name in names:
         assert (tmp_path / "a" / name).read_bytes() == (
             tmp_path / "b" / name
         ).read_bytes()
@@ -143,4 +152,4 @@ def test_same_seed_gives_identical_csv(tmp_path: Path) -> None:
 
 def test_building_layout_mismatch_raises() -> None:
     with pytest.raises(ValueError, match="expected 100"):
-        Building("TST", "Residensi Ujian", ("A",), 10, 9, 100)
+        Building("TST", "Residensi Ujian", ("A",), 10, 9, 100, Decimal("100.00"))
