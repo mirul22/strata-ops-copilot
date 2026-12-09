@@ -9,3 +9,24 @@ notices, triages tickets and schedules bookings, with human approval on
 every write.
 
 Status: in progress.
+
+## Development
+
+Python 3.12. From the repo root:
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install --group dev
+python data/generate.py
+```
+
+Checks:
+
+```
+ruff format --check .
+ruff check .
+mypy data
+pytest
+```

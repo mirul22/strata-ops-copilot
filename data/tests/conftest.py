@@ -5,6 +5,7 @@ import pytest
 from data.generate import (
     BUILDINGS,
     SEED,
+    AnswerKeyRow,
     Names,
     Resident,
     Unit,
@@ -25,5 +26,19 @@ def names() -> Names:
 
 
 @pytest.fixture
-def residents(units: list[Unit], names: Names) -> list[Resident]:
+def generated(
+    units: list[Unit], names: Names
+) -> tuple[list[Resident], list[AnswerKeyRow]]:
     return generate_residents(units, names, random.Random(SEED))
+
+
+@pytest.fixture
+def residents(generated: tuple[list[Resident], list[AnswerKeyRow]]) -> list[Resident]:
+    return generated[0]
+
+
+@pytest.fixture
+def answer_key(
+    generated: tuple[list[Resident], list[AnswerKeyRow]],
+) -> list[AnswerKeyRow]:
+    return generated[1]

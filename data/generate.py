@@ -1,4 +1,5 @@
 import csv
+import itertools
 import random
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
@@ -39,7 +40,8 @@ class Building:
         total = len(self.blocks) * self.floors * self.units_per_floor
         if total != self.expected_units:
             raise ValueError(
-                f"{self.name} layout gives {total} units, expected {self.expected_units}"
+                f"{self.name} layout gives {total} units, "
+                f"expected {self.expected_units}"
             )
 
 
@@ -69,6 +71,14 @@ class Resident:
     name: str
     ic_number: str
     phone: str
+
+
+@dataclass(frozen=True)
+class AnswerKeyRow:
+    resident_id: str
+    building: str
+    unit_label: str
+    unit_id: str
 
 
 BUILDINGS = (
@@ -161,42 +171,45 @@ def pick_shared_owner_units(
 
 def generate_residents(
     units: Sequence[Unit], names: Names, rng: random.Random
-) -> list[Resident]:
+) -> tuple[list[Resident], list[AnswerKeyRow]]:
     shared_groups = pick_shared_owner_units(units, rng)
     shared_owners: dict[int, Person] = {}
-    people = 0
+    ids = itertools.count(1)
     residents: list[Resident] = []
+    answer_key: list[AnswerKeyRow] = []
 
-    def next_person() -> Person:
-        nonlocal people
-        people += 1
-        return new_person(people, names, rng)
+    def add(person: Person, unit: Unit, role: str) -> None:
+        label = unit_label(unit, rng)
+        residents.append(
+            Resident(
+                resident_id=person.resident_id,
+                building=unit.building,
+                unit_label=label,
+                role=role,
+                name=person.name,
+                ic_number=person.ic_number,
+                phone=person.phone,
+            )
+        )
+        answer_key.append(
+            AnswerKeyRow(person.resident_id, unit.building, label, unit.unit_id)
+        )
 
     for unit in units:
         group = shared_groups.get((unit.building, unit.unit_id))
         if group is None:
-            owner = next_person()
+            owner = new_person(next(ids), names, rng)
         else:
-            owner = shared_owners.setdefault(group, next_person())
-        residents.append(resident_row(owner, unit, "owner", rng))
+            if group not in shared_owners:
+                shared_owners[group] = new_person(next(ids), names, rng)
+            owner = shared_owners[group]
+        add(owner, unit, "owner")
         if rng.random() < TENANT_SHARE:
-            residents.append(resident_row(next_person(), unit, "tenant", rng))
-    return residents
+            add(new_person(next(ids), names, rng), unit, "tenant")
+    return residents, answer_key
 
 
-def resident_row(person: Person, unit: Unit, role: str, rng: random.Random) -> Resident:
-    return Resident(
-        resident_id=person.resident_id,
-        building=unit.building,
-        unit_label=unit_label(unit, rng),
-        role=role,
-        name=person.name,
-        ic_number=person.ic_number,
-        phone=person.phone,
-    )
-
-
-def write_csv(path: Path, rows: Sequence[Unit | Resident]) -> None:
+def write_csv(path: Path, rows: Sequence[Unit | Resident | AnswerKeyRow]) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f, fieldnames=list(asdict(rows[0])), lineterminator="\n"
@@ -210,8 +223,9 @@ def main(out_dir: Path = OUT_DIR) -> None:
     units = generate_units(BUILDINGS)
     out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(out_dir / "units.csv", units)
-    residents = generate_residents(units, load_names(), rng)
+    residents, answer_key = generate_residents(units, load_names(), rng)
     write_csv(out_dir / "residents.csv", residents)
+    write_csv(out_dir / "answer_key.csv", answer_key)
 
 
 if __name__ == "__main__":

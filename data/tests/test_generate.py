@@ -6,6 +6,7 @@ import pytest
 
 from data.generate import (
     REQUIRED_PARTS,
+    AnswerKeyRow,
     Building,
     Names,
     Resident,
@@ -101,10 +102,40 @@ def test_load_names_empty_pool_raises(tmp_path: Path) -> None:
         load_names(path)
 
 
+def test_answer_key_matches_residents_row_for_row(
+    residents: list[Resident], answer_key: list[AnswerKeyRow]
+) -> None:
+    assert len(answer_key) == len(residents)
+    for resident, key in zip(residents, answer_key, strict=True):
+        assert (key.resident_id, key.building, key.unit_label) == (
+            resident.resident_id,
+            resident.building,
+            resident.unit_label,
+        )
+
+
+def test_answer_key_unit_ids_exist(
+    units: list[Unit], answer_key: list[AnswerKeyRow]
+) -> None:
+    known = {(u.building, u.unit_id) for u in units}
+    assert all((k.building, k.unit_id) in known for k in answer_key)
+
+
+def test_answer_key_label_matches_unit(answer_key: list[AnswerKeyRow]) -> None:
+    for key in answer_key:
+        block, floor, number = re.findall(r"[A-Z](?![a-z])|\d+", key.unit_label)
+        assert key.unit_id == f"{block}-{int(floor):02}-{int(number):02}"
+
+
+def test_resident_ids_have_no_gaps(residents: list[Resident]) -> None:
+    ids = {int(r.resident_id[1:]) for r in residents}
+    assert ids == set(range(1, len(ids) + 1))
+
+
 def test_same_seed_gives_identical_csv(tmp_path: Path) -> None:
     main(tmp_path / "a")
     main(tmp_path / "b")
-    for name in ("units.csv", "residents.csv"):
+    for name in ("units.csv", "residents.csv", "answer_key.csv"):
         assert (tmp_path / "a" / name).read_bytes() == (
             tmp_path / "b" / name
         ).read_bytes()

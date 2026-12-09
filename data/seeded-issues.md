@@ -7,6 +7,10 @@
 retrieval and the guardrails have real cases to handle. Each run uses a
 fixed seed, so the same problems appear in the same places.
 
+`data/out/answer_key.csv` maps each `residents.csv` row (resident id,
+building, label) to its true unit id. It is for tests only. Ingest must
+never read it.
+
 File names are provisional and will follow `generate.py` once it exists.
 Issues that an LLM is involved in are caught by eval questions or agent
 scenarios, not by ingest.
