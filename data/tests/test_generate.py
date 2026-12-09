@@ -140,7 +140,9 @@ def test_same_seed_gives_identical_csv(tmp_path: Path) -> None:
         "residents.csv",
         "answer_key.csv",
         "answer_key_ledger.csv",
+        "answer_key_docs.csv",
         *(f"ledger_{b.code}.csv" for b in BUILDINGS),
+        *(f"docs/{p.name}" for p in sorted((tmp_path / "a" / "docs").glob("*.pdf"))),
     ]
     for name in names:
         assert (tmp_path / "a" / name).read_bytes() == (

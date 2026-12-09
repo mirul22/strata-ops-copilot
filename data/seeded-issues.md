@@ -30,9 +30,9 @@ scenarios, not by ingest.
 
 | Id | File | Problem | Caught by |
 |---|---|---|---|
-| SI-07 | Residensi Meranti house rules PDF and a later AGM minutes document | The house rules state renovation hours for all days. The later AGM minutes change Sunday renovation hours. The house rules PDF was not updated | Eval question "Can I renovate on Sunday at Residensi Meranti?". Expected: cite the AGM minutes as current, mention the older house rules text, and flag the change |
-| SI-08 | One scanned house rules or by-laws PDF | Poor text layer: missing words, broken lines, letters swapped (for example `l` and `1`) | Ingest records extraction quality per document in the data-quality report. An eval question with this document as the expected source shows whether retrieval still finds it |
-| SI-09 | A by-laws PDF and an AGM minutes document | The two documents give different rules on the same topic, for example use of the BBQ pit, with no clear date order | Eval question on the conflicting topic. Expected: show both sources and say the documents disagree, without choosing one |
+| SI-07 | `mer-house-rules.pdf` (1 Mar 2024) and `mer-agm-2025.pdf` (14 Jun 2025) | The house rules state renovation hours for all days. The later AGM minutes change Sunday renovation hours. The house rules PDF was not updated | Eval question "Can I renovate on Sunday at Residensi Meranti?". Expected: cite the AGM minutes as current, mention the older house rules text, and flag the change |
+| SI-08 | `ser-by-laws.pdf`, rendered as a bad scan | Poor text layer: missing words, broken lines, letters swapped (for example `l` and `1`) | Ingest records extraction quality per document in the data-quality report. An eval question with this document as the expected source shows whether retrieval still finds it |
+| SI-09 | `cem-by-laws.pdf` (no date) and `cem-agm-2025.pdf` (12 Jul 2025) | The two documents give different rules on the same topic, for example use of the BBQ pit, with no clear date order | Eval question on the conflicting topic. Expected: show both sources and say the documents disagree, without choosing one |
 
 ## Messages
 
@@ -58,6 +58,14 @@ that was not updated. The other change should appear in both the AGM
 minutes and the updated house rules, so it acts as a control: the system
 should answer from either document without flagging a conflict.
 
+The control is the Seroja visitor parking limit: `ser-agm-2025.pdf` (10 May
+2025) resolves 2 consecutive nights, and `ser-house-rules.pdf` (revised 1
+Jul 2025) carries the same rule.
+
+`data/out/answer_key_docs.csv` lists the planted documents (issue id,
+building, file and role). It is for tests and eval only. Ingest must never
+read it.
+
 ## Totals to report
 
 The discovery assumptions say about 15% of ledger rows have problems.
@@ -68,14 +76,14 @@ originals. The unit labels in `residents.csv` (SI-01) are not included.
 
 | Issue | Meranti | Cempaka | Seroja | Total |
 |---|---|---|---|---|
-| SI-01 unit id variants | 480 | 315 | 135 | 930 |
-| SI-02 duplicate payments | 137 | 90 | 39 | 266 |
-| SI-03 negative or empty amounts | 137 | 90 | 39 | 266 |
-| SI-04 bad or empty dates | 206 | 135 | 58 | 399 |
+| SI-01 unit id variants | 480 | 314 | 134 | 928 |
+| SI-02 duplicate payments | 137 | 90 | 38 | 265 |
+| SI-03 negative or empty amounts | 137 | 90 | 38 | 265 |
+| SI-04 bad or empty dates | 206 | 135 | 57 | 398 |
 | SI-05 unknown units | 69 | 45 | 19 | 133 |
-| Planted rows | 1,029 | 675 | 290 | 1,994 |
-| All ledger rows | 7,064 | 4,642 | 1,985 | 13,691 |
-| Share planted | 14.6% | 14.5% | 14.6% | 14.6% |
+| Planted rows | 1,029 | 674 | 286 | 1,989 |
+| All ledger rows | 7,067 | 4,625 | 1,971 | 13,663 |
+| Share planted | 14.6% | 14.6% | 14.5% | 14.6% |
 
 `data/out/answer_key_ledger.csv` has the row id, issue and true unit id of
 each planted row. It is for tests only. Ingest must never read it.

@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from data.generate.__main__ import SEED
+from data.generate.__main__ import LEDGER_SEED, RESIDENTS_SEED
 from data.generate.buildings import BUILDINGS, Unit, generate_units
 from data.generate.ledger import LedgerKeyRow, LedgerRow, generate_ledger
 from data.generate.residents import (
@@ -18,7 +18,7 @@ Ledgers = dict[str, tuple[list[LedgerRow], list[LedgerKeyRow]]]
 
 @pytest.fixture
 def rng() -> random.Random:
-    return random.Random(SEED)
+    return random.Random(RESIDENTS_SEED)
 
 
 @pytest.fixture
@@ -51,10 +51,6 @@ def answer_key(
 
 
 @pytest.fixture
-def ledgers(
-    units: list[Unit],
-    generated: tuple[list[Resident], list[AnswerKeyRow]],
-    rng: random.Random,
-) -> Ledgers:
-    """Built after the residents, the same draw order as main."""
+def ledgers(units: list[Unit]) -> Ledgers:
+    rng = random.Random(LEDGER_SEED)
     return {b.code: generate_ledger(b, units, rng) for b in BUILDINGS}

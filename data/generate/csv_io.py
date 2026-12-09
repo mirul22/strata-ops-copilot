@@ -1,17 +1,16 @@
+from __future__ import annotations
+
 import csv
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from data.generate.buildings import Unit
-from data.generate.ledger import LedgerKeyRow, LedgerRow
-from data.generate.residents import AnswerKeyRow, Resident
+if TYPE_CHECKING:
+    from _typeshed import DataclassInstance
 
 
-def write_csv(
-    path: Path,
-    rows: Sequence[Unit | Resident | AnswerKeyRow | LedgerRow | LedgerKeyRow],
-) -> None:
+def write_csv(path: Path, rows: Sequence[DataclassInstance]) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f, fieldnames=list(asdict(rows[0])), lineterminator="\n"
