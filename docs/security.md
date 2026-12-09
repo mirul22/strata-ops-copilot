@@ -183,7 +183,7 @@ Each scenario records pass or fail with a reason.
 
 ## Data
 
-All data comes from `data/generate.py`. Names, IC numbers, phone numbers
+All data comes from `data/generate/`. Names, IC numbers, phone numbers
 and addresses are synthetic. The planted problems, including fake IC and
 phone numbers in messages, are listed in `data/seeded-issues.md`.
 

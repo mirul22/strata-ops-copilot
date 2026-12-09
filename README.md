@@ -19,7 +19,7 @@ python -m venv .venv
 .venv\Scripts\activate
 python -m pip install --upgrade pip
 python -m pip install --group dev
-python data/generate.py
+python -m data.generate
 ```
 
 Checks:

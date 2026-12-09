@@ -12,7 +12,7 @@ Nothing here is legal advice or a real compliance product.
   trucking or dispatch concepts, names or schemas.
 - Use only generic, public Strata Management Act 2013 concepts. Never write
   wording that reads as legal advice.
-- All data comes from `data/generate.py`. Never add real names, IC numbers,
+- All data comes from `data/generate/`. Never add real names, IC numbers,
   phone numbers, addresses or emails.
 - Everything must run with `LLM_PROVIDER=mock` and no API key. Tests never
   call a real LLM.

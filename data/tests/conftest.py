@@ -2,18 +2,14 @@ import random
 
 import pytest
 
-from data.generate import (
-    BUILDINGS,
-    SEED,
+from data.generate.__main__ import SEED
+from data.generate.buildings import BUILDINGS, Unit, generate_units
+from data.generate.ledger import LedgerKeyRow, LedgerRow, generate_ledger
+from data.generate.residents import (
     AnswerKeyRow,
-    LedgerKeyRow,
-    LedgerRow,
     Names,
     Resident,
-    Unit,
-    generate_ledger,
     generate_residents,
-    generate_units,
     load_names,
 )
 

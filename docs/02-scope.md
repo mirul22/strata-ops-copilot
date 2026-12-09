@@ -62,7 +62,7 @@ real staff in a real pilot.
 
 ## 3. In scope
 
-- Synthetic data from `data/generate.py` for all three buildings: unit and
+- Synthetic data from `data/generate/` for all three buildings: unit and
   resident list, fee ledger, tickets, 8 to 12 house-rules and by-laws PDFs,
   3 to 4 AGM minutes, a contractor list, and 30 resident messages in English
   and Malay.

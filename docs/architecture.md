@@ -17,7 +17,7 @@ synthetic office files are a batch input to ingest, not a container.
 | `web` | TypeScript, Next.js | Demo UI with three screens: Ask (a question and a cited answer), Approvals (pending actions for the manager to approve or reject), Ops (latency, cost and pending-action counts). Calls only `api`. |
 | `api` | Python 3.12, FastAPI | The only entry point for the UI and the CLI. Checks the JWT and role, redacts PII, runs retrieval and the agent loop (an MCP client), applies the guardrails (step cap, cost budget, tool allowlist per role), runs the approval gate, and writes the audit log and `llm_calls`. Also hosts ingest and eval as CLI commands. |
 | `mcp` | TypeScript | MCP server with the five tools: `get_unit_arrears`, `create_or_triage_ticket`, `draft_notice`, `assign_contractor`, `schedule_booking`. Every input and output has a zod schema. Checks the caller's role again before running a tool. |
-| `pms` | To be decided | Mock property-management API for units, arrears, tickets, bookings and contractors, seeded from `data/generate.py`. Stands in for the office's Excel and spreadsheets. |
+| `pms` | To be decided | Mock property-management API for units, arrears, tickets, bookings and contractors, seeded from `data/generate/`. Stands in for the office's Excel and spreadsheets. |
 | `db` | Postgres with pgvector | One database: document chunks and their embeddings, structured data loaded by ingest, pending actions, the audit log, and `llm_calls`. |
 | `jaeger` | Jaeger | Receives OpenTelemetry traces from `api` and `mcp` and shows the latency of each step in a request. |
 

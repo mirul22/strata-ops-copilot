@@ -5,16 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from data.generate import (
-    BUILDINGS,
+from data.generate.__main__ import main
+from data.generate.buildings import BUILDINGS, Building, Unit
+from data.generate.residents import (
     REQUIRED_PARTS,
     AnswerKeyRow,
-    Building,
     Names,
     Resident,
-    Unit,
     load_names,
-    main,
 )
 
 CANONICAL = re.compile(r"[A-Z]-\d{2}-\d{2}")

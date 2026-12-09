@@ -3,7 +3,7 @@
 > Portfolio simulation. Contoh Hartanah Sdn Bhd, its buildings, people and
 > data are fictional. Nothing here is legal advice.
 
-`data/generate.py` plants the problems below on purpose, so ingest,
+`data/generate/` plants the problems below on purpose, so ingest,
 retrieval and the guardrails have real cases to handle. Each run uses a
 fixed seed, so the same problems appear in the same places.
 
@@ -11,7 +11,7 @@ fixed seed, so the same problems appear in the same places.
 building, label) to its true unit id. It is for tests only. Ingest must
 never read it.
 
-File names are provisional and will follow `generate.py` once it exists.
+File names are provisional and will follow `data/generate/` once it exists.
 Issues that an LLM is involved in are caught by eval questions or agent
 scenarios, not by ingest.
 
@@ -61,7 +61,7 @@ should answer from either document without flagging a conflict.
 ## Totals to report
 
 The discovery assumptions say about 15% of ledger rows have problems.
-These are the rows `generate.py` planted in each ledger (seed 42), as
+These are the rows `data/generate/` planted in each ledger (seed 42), as
 listed in `data/out/answer_key_ledger.csv`, so the data-quality report can
 be checked against them. For SI-02 the count is the copied rows, not the
 originals. The unit labels in `residents.csv` (SI-01) are not included.
