@@ -15,7 +15,7 @@ scenarios, not by ingest.
 
 | Id | File | Problem | Caught by |
 |---|---|---|---|
-| SI-01 | Fee ledgers for all three buildings (CSV) | The same unit written in different ways: `A-12-3`, `A12-03`, `Blk A 12-3`, and `A-12-03` | Ingest normalises unit ids to one canonical form (`A-12-03`) and counts how many rows needed normalising in the data-quality report |
+| SI-01 | Fee ledgers for all three buildings (CSV), `residents.csv` (`unit_label` column) | The same unit written in different ways: `A-12-3`, `A12-03`, `Blk A 12-3`, and `A-12-03` | Ingest normalises unit ids to one canonical form (`A-12-03`) and counts how many rows needed normalising in the data-quality report |
 | SI-02 | Fee ledgers | The same payment entered twice: same unit, date and amount, with different row ids | Ingest flags exact duplicates for review. It does not delete them, because two real payments can look the same |
 | SI-03 | Fee ledgers | Negative payment amounts, and rows with an empty amount | pydantic validation at ingest. Rows go to quarantine with the reason |
 | SI-04 | Fee ledgers | Bad dates: `31/02/2026`, `2026-13-01`, `12-Mar-26` mixed with `2026-03-12`, and empty dates | Ingest parses known formats. Impossible or empty dates go to quarantine |
