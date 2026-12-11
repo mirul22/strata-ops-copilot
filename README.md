@@ -23,11 +23,20 @@ python -m data.generate
 python -m ingest
 ```
 
+Index the rule documents. Copy `.env.example` to `.env` and set
+`POSTGRES_PASSWORD` for Docker Compose, and set `DATABASE_URL` in your shell
+(`postgresql://strata:<password>@localhost:5432/strata`):
+
+```
+docker compose up -d
+python -m rag.index
+```
+
 Checks:
 
 ```
 ruff format --check .
 ruff check .
-mypy data ingest
+mypy data ingest rag
 pytest
 ```

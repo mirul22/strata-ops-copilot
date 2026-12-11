@@ -21,7 +21,10 @@ synthetic office files are a batch input to ingest, not a container.
 | `db` | Postgres with pgvector | One database: document chunks and their embeddings, structured data loaded by ingest, pending actions, the audit log, and `llm_calls`. |
 | `jaeger` | Jaeger | Receives OpenTelemetry traces from `api` and `mcp` and shows the latency of each step in a request. |
 
-External: an LLM provider (Gemini or OpenAI) for answers and embeddings, or
+Document embeddings run locally with fastembed (`BAAI/bge-small-en-v1.5`), so
+indexing needs no API key.
+
+External: an LLM provider (Gemini or OpenAI) for answers, or
 the mock provider (`LLM_PROVIDER=mock`), which returns fixed output so the
 stack and tests run without an API key.
 
