@@ -30,7 +30,11 @@ Index the rule documents. Copy `.env.example` to `.env` and set
 ```
 docker compose up -d
 python -m rag.index
+python -m rag.ask "Can I renovate on Sunday?" --building MER
 ```
+
+`rag.ask` answers with extracts and citations only, and says so when nothing
+in the documents matches. It needs no API key.
 
 Checks:
 
