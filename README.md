@@ -41,6 +41,6 @@ Checks:
 ```
 ruff format --check .
 ruff check .
-mypy data ingest rag
+mypy data ingest rag eval
 pytest
 ```

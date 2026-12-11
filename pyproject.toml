@@ -25,4 +25,4 @@ python_version = "3.12"
 strict = true
 
 [tool.pytest.ini_options]
-testpaths = ["data/tests", "ingest/tests", "rag/tests"]
+testpaths = ["data/tests", "ingest/tests", "rag/tests", "eval/tests"]
