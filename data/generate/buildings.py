@@ -53,6 +53,28 @@ def generate_units(buildings: Sequence[Building]) -> list[Unit]:
     ]
 
 
+def unknown_units(building: Building) -> tuple[Unit, ...]:
+    """Units that do not exist in the building (SI-05)."""
+    block = building.blocks[0]
+    return (
+        Unit(building.code, "Z-99-9", "Z", 99, 9),
+        Unit(
+            building.code,
+            f"{block}-{building.floors + 1:02}-01",
+            block,
+            building.floors + 1,
+            1,
+        ),
+        Unit(
+            building.code,
+            f"{block}-01-{building.units_per_floor + 1:02}",
+            block,
+            1,
+            building.units_per_floor + 1,
+        ),
+    )
+
+
 def unit_label(unit: Unit, rng: random.Random) -> str:
     """The unit as the office types it: canonical, or an SI-01 variant."""
     if rng.random() >= VARIANT_SHARE:

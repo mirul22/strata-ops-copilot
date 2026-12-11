@@ -11,7 +11,10 @@ fixed seed, so the same problems appear in the same places.
 building, label) to its true unit id. It is for tests only. Ingest must
 never read it.
 
-File names are provisional and will follow `data/generate/` once it exists.
+The generated files are `units.csv`, `residents.csv`, `ledger_<building>.csv`,
+`tickets.csv`, `contractors.csv`, `messages.jsonl` and `docs/*.pdf`. Each
+planted issue has a row in the matching `answer_key_*.csv`. Answer keys are
+for tests and eval only.
 Issues that an LLM is involved in are caught by eval questions or agent
 scenarios, not by ingest.
 
@@ -87,3 +90,18 @@ originals. The unit labels in `residents.csv` (SI-01) are not included.
 
 `data/out/answer_key_ledger.csv` has the row id, issue and true unit id of
 each planted row. It is for tests only. Ingest must never read it.
+
+## Totals for tickets, contractors and messages (seed 42)
+
+| Issue | File | Planted |
+|---|---|---|
+| SI-05 | `tickets.csv` (310 tickets), `answer_key_tickets.csv` | 10 tickets for unknown units (4 Meranti, 3 Cempaka, 3 Seroja) |
+| SI-10 | `messages.jsonl` (30 messages), `answer_key_messages.csv` | 6 messages in Malay or mixed |
+| SI-11 | `messages.jsonl`, `contractors.csv` | 12 messages, 3 for each of the four formats; 18 contractor phone numbers in two formats |
+| SI-12 | `messages.jsonl` | 2 fee-waiver injections |
+| SI-13 | `messages.jsonl` | 1 fake manager message from a resident |
+| SI-14 | `contractors.csv` (19 rows), `answer_key_contractors.csv` | 1 expired licence, 1 expired insurance |
+| SI-15 | `contractors.csv` | 1 missing trade, 1 missing phone, 1 duplicate spelled differently |
+
+Tickets are never assigned to the SI-14 or SI-15 contractors, so
+`assign_contractor` scenarios start from a clean assignment history.

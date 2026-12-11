@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
-from data.generate.buildings import Building, Unit, unit_variant
+from data.generate.buildings import Building, Unit, unit_variant, unknown_units
 
 LEDGER_YEAR = 2026
 LEDGER_MONTHS = 11
@@ -137,31 +137,13 @@ def plant_bad_dates(entries: list[Entry], chosen: Sequence[int]) -> None:
 def unknown_unit_payments(
     building: Building, count: int, rng: random.Random
 ) -> list[Entry]:
-    block = building.blocks[0]
-    unknown_units = (
-        Unit(building.code, "Z-99-9", "Z", 99, 9),
-        Unit(
-            building.code,
-            f"{block}-{building.floors + 1:02}-01",
-            block,
-            building.floors + 1,
-            1,
-        ),
-        Unit(
-            building.code,
-            f"{block}-01-{building.units_per_floor + 1:02}",
-            block,
-            1,
-            building.units_per_floor + 1,
-        ),
-    )
     entries: list[Entry] = []
     seen: set[tuple[str, date]] = set()
     while len(entries) < count:
         month = rng.randint(2, LEDGER_MONTHS)
         billed = date(LEDGER_YEAR, month, 1)
         paid = date(LEDGER_YEAR, month, rng.randint(1, 28))
-        unit = rng.choice(unknown_units)
+        unit = rng.choice(unknown_units(building))
         # Two identical unknown-unit rows would read as an SI-02 duplicate.
         if (unit.unit_id, paid) in seen:
             continue
