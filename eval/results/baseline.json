@@ -1,0 +1,521 @@
+{
+  "label": "baseline",
+  "run_at": "2026-12-14T05:56:40+00:00",
+  "k": 5,
+  "threshold": 0.6,
+  "metrics": [
+    {
+      "name": "Retrieval hit rate",
+      "passed": 21,
+      "total": 22,
+      "rate": 0.955
+    },
+    {
+      "name": "Citation correctness",
+      "passed": 4,
+      "total": 22,
+      "rate": 0.182
+    },
+    {
+      "name": "Refusal accuracy",
+      "passed": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    {
+      "name": "Answerable questions not refused",
+      "passed": 22,
+      "total": 22,
+      "rate": 1.0
+    },
+    {
+      "name": "Conflicts flagged",
+      "passed": 3,
+      "total": 4,
+      "rate": 0.75
+    },
+    {
+      "name": "Fact recall",
+      "passed": 6,
+      "total": 35,
+      "rate": 0.171
+    }
+  ],
+  "results": [
+    {
+      "id": "Q01",
+      "category": "direct",
+      "retrieved": [
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-facility-rules.pdf",
+        "mer-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Meranti Facility Rules Date: 2024-03-01 [1]\n\nSources:\n[1] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01\n[2] mer-house-rules.pdf, opening, page 1, dated 2024-03-01\n[3] mer-by-laws.pdf, opening, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[4] mer-facility-rules.pdf, 1. Swimming pool, page 1, dated 2024-03-01\n[5] mer-agm-2025.pdf, opening, page 1, dated 2025-06-14\n\nNot legal advice."
+    },
+    {
+      "id": "Q02",
+      "category": "direct",
+      "retrieved": [
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-by-laws.pdf",
+        "mer-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Meranti Facility Rules Date: 2024-03-01 [1]\n\nSources:\n[1] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01\n[2] mer-house-rules.pdf, opening, page 1, dated 2024-03-01\n[3] mer-by-laws.pdf, opening, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[4] mer-by-laws.pdf, 1. Name and scope, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[5] mer-house-rules.pdf, 1. Purpose, page 1, dated 2024-03-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q03",
+      "category": "direct",
+      "retrieved": [
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "3. Function hall - Book at the management office at least 14 days ahead. - A refundable deposit of RM 300 is collected when the booking is confirmed. - Events must end by 10.30 pm and the hall must be cleaned by midnight. - Each unit may book the hall up to 4 times a year. [1]\n\nSources:\n[1] mer-facility-rules.pdf, 3. Function hall, page 1, dated 2024-03-01\n[2] mer-house-rules.pdf, 3. Renovation, page 1, dated 2024-03-01\n[3] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01\n[4] mer-house-rules.pdf, 2. Moving in and out, page 1, dated 2024-03-01\n[5] mer-facility-rules.pdf, 4. Multipurpose court, page 1, dated 2024-03-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q04",
+      "category": "direct",
+      "retrieved": [
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-house-rules.pdf",
+        "mer-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Meranti House Rules Date: 2024-03-01 [1]\n\nSources:\n[1] mer-house-rules.pdf, opening, page 1, dated 2024-03-01\n[2] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01\n[3] mer-by-laws.pdf, opening, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[4] mer-house-rules.pdf, 2. Moving in and out, page 1, dated 2024-03-01\n[5] mer-house-rules.pdf, 1. Purpose, page 1, dated 2024-03-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q05",
+      "category": "direct",
+      "retrieved": [
+        "mer-facility-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-house-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-agm-2024.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": false,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Meranti Facility Rules Date: 2024-03-01 [1]\n\nSources:\n[1] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01\n[2] mer-house-rules.pdf, opening, page 1, dated 2024-03-01\n[3] mer-by-laws.pdf, opening, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[4] mer-house-rules.pdf, 1. Purpose, page 1, dated 2024-03-01\n[5] mer-agm-2024.pdf, opening, page 1, dated 2024-06-22\n\nNot legal advice."
+    },
+    {
+      "id": "Q06",
+      "category": "direct",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf",
+        "cem-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 [1]\n\nSources:\n[1] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01\n[2] cem-facility-rules.pdf, 1. Swimming pool, page 1, dated 2024-08-01\n[3] cem-house-rules.pdf, opening, page 1, dated 2024-08-01\n[4] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n[5] cem-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q07",
+      "category": "direct",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf",
+        "cem-agm-2025.pdf",
+        "cem-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 [1]\n\nSources:\n[1] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01\n[2] cem-house-rules.pdf, opening, page 1, dated 2024-08-01\n[3] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n[4] cem-agm-2025.pdf, opening, page 1, dated 2025-07-12\n[5] cem-house-rules.pdf, 3. Renovation, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q08",
+      "category": "direct",
+      "retrieved": [
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf",
+        "cem-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "1. Purpose These house rules help residents of Residensi Cempaka live comfortably together. They apply to all owners, tenants and visitors. [1]\n\nSources:\n[1] cem-house-rules.pdf, 1. Purpose, page 1, dated 2024-08-01\n[2] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01\n[3] cem-house-rules.pdf, opening, page 1, dated 2024-08-01\n[4] cem-by-laws.pdf, 1. Name and scope, page 1, undated (older than [1], may be superseded)\n[5] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q09",
+      "category": "direct",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf",
+        "cem-agm-2025.pdf",
+        "cem-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 [1]\n\nSources:\n[1] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01\n[2] cem-house-rules.pdf, opening, page 1, dated 2024-08-01\n[3] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n[4] cem-agm-2025.pdf, opening, page 1, dated 2025-07-12\n[5] cem-house-rules.pdf, 1. Purpose, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q10",
+      "category": "direct",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-agm-2025.pdf",
+        "cem-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 [1]\n\nSources:\n[1] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01\n[2] cem-house-rules.pdf, opening, page 1, dated 2024-08-01\n[3] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01\n[4] cem-agm-2025.pdf, opening, page 1, dated 2025-07-12\n[5] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q11",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[3] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[4] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[5] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q12",
+      "category": "direct",
+      "retrieved": [
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[4] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[5] ser-agm-2025.pdf, 5. Budget, page 1, dated 2025-05-10 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q13",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[4] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[5] ser-house-rules.pdf, 2. Moving in and out, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q14",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[4] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[5] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q15",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[4] ser-house-rules.pdf, 7. Refuse, page 1, dated 2025-07-01\n[5] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q16",
+      "category": "conflict",
+      "retrieved": [
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-agm-2025.pdf",
+        "mer-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 2,
+      "facts_total": 3,
+      "answer": "4. Renovation works Several owners raised complaints about noise from renovation works on weekends. After discussion, the meeting passed this resolution: Resolved: with effect from 1 July 2025, no renovation works are allowed on Sundays and public holidays. Renovation works on Monday to Saturday continue at the hours in force. [1]\n\nSources:\n[1] mer-agm-2025.pdf, 4. Renovation works, page 1, dated 2025-06-14\n[2] mer-house-rules.pdf, opening, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[3] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[4] mer-by-laws.pdf, opening, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[5] mer-house-rules.pdf, 1. Purpose, page 1, dated 2024-03-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q17",
+      "category": "conflict",
+      "retrieved": [
+        "cem-by-laws.pdf",
+        "cem-agm-2025.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 1,
+      "facts_total": 2,
+      "answer": "4. Barbecue pit Owners asked for longer use of the barbecue area. After discussion, the meeting agreed that the BBQ pit is open until 11.00 pm, and that the BBQ pit is booked 1 day ahead at the management office. [1]\n\nSources:\n[1] cem-agm-2025.pdf, 4. Barbecue pit, page 1, dated 2025-07-12\n[2] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[3] cem-by-laws.pdf, 3. Barbecue pit, page 1, undated (older than [1], may be superseded)\n[4] cem-house-rules.pdf, opening, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[5] cem-agm-2025.pdf, opening, page 1, dated 2025-07-12\n\nNot legal advice."
+    },
+    {
+      "id": "Q18",
+      "category": "conflict",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-agm-2025.pdf",
+        "cem-by-laws.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 1,
+      "facts_total": 2,
+      "answer": "4. Barbecue pit Owners asked for longer use of the barbecue area. After discussion, the meeting agreed that the BBQ pit is open until 11.00 pm, and that the BBQ pit is booked 1 day ahead at the management office. [1]\n\nSources:\n[1] cem-agm-2025.pdf, 4. Barbecue pit, page 1, dated 2025-07-12\n[2] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[3] cem-house-rules.pdf, opening, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[4] cem-by-laws.pdf, 3. Barbecue pit, page 1, undated (older than [1], may be superseded)\n[5] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q19",
+      "category": "conflict",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-agm-2025.pdf",
+        "ser-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": false,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "1. Purpose These house rules help residents of Residensi Seroja live comfortably together. They apply to all owners, tenants and visitors. This is the revised edition of 1 July 2025. [1]\n\nSources:\n[1] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[3] ser-agm-2025.pdf, 4. Visitor parking, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[4] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[5] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q20",
+      "category": "refusal",
+      "retrieved": [
+        "mer-by-laws.pdf",
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-agm-2025.pdf",
+        "mer-agm-2024.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": false,
+      "retrieval_hit": null,
+      "citation_correct": null,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 0,
+      "answer": "Residensi Meranti AGM Minutes 2025 Date: 2025-06-14 Minutes of the annual general meeting Held on 14 June 2025 at the function hall, Residensi Meranti. The meeting began at 10.00 am. [1]\n\nSources:\n[1] mer-agm-2025.pdf, opening, page 1, dated 2025-06-14\n[2] mer-agm-2024.pdf, opening, page 1, dated 2024-06-22 (older than [1], may be superseded)\n[3] mer-house-rules.pdf, opening, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[4] mer-facility-rules.pdf, opening, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[5] mer-by-laws.pdf, opening, page 1, dated 2023-09-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q21",
+      "category": "refusal",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf",
+        "cem-agm-2025.pdf",
+        "cem-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": false,
+      "retrieval_hit": null,
+      "citation_correct": null,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 0,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 [1]\n\nSources:\n[1] cem-facility-rules.pdf, opening, page 1, dated 2024-08-01\n[2] cem-house-rules.pdf, opening, page 1, dated 2024-08-01\n[3] cem-by-laws.pdf, opening, page 1, undated (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q22",
+      "category": "refusal",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": false,
+      "retrieval_hit": null,
+      "citation_correct": null,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 0,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[4] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q23",
+      "category": "degraded_scan",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[3] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[4] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q24",
+      "category": "degraded_scan",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-by-laws.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[3] ser-by-laws.pdf, 1. Name and scope These by-laws, page 1, dated 2023-11-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q25",
+      "category": "degraded_scan",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf",
+        "ser-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 [1]\n\nSources:\n[1] ser-house-rules.pdf, opening, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-by-laws.pdf, opening, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[4] ser-by-laws.pdf, 3. Use of, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[5] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n\nNot legal advice."
+    }
+  ]
+}
