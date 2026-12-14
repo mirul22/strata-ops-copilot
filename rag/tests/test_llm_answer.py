@@ -79,3 +79,39 @@ def test_sources_renumbered_in_citation_order() -> None:
 
 def test_system_prompt_names_the_exact_refusal() -> None:
     assert f"reply exactly: {REFUSAL}" in SYSTEM
+
+
+def test_uncited_older_rule_on_same_topic_is_added() -> None:
+    # Q16: the model cites the AGM only; the house rules on renovation were sent.
+    provider = FixedProvider("No renovation on Sundays [1].")
+    result = llm_answer("q", [hit(), AGM], provider)
+    lines = result.text.splitlines()
+    assert lines[1] == (
+        "Check: [2] covers the same topic in another document "
+        "and may say something different."
+    )
+    assert lines[4].startswith("[1] mer-agm-2025.pdf, 4. Renovation works")
+    assert lines[5].startswith("[2] mer-house-rules.pdf, 3. Renovation")
+    assert lines[5].endswith("(older than [1], may be superseded)")
+    assert result.sources_added == 1
+
+
+def test_unrelated_uncited_passage_not_added() -> None:
+    pets = hit("mer-by-laws.pdf", "2023-09-01", "5. Pets", 0.79, "No dogs.")
+    result = llm_answer("q", [hit(), pets], FixedProvider("Deposit RM 1,000 [1]."))
+    assert "Check:" not in result.text
+    assert "mer-by-laws.pdf" not in result.text
+    assert result.sources_added == 0
+
+
+def test_cited_passage_not_added_twice() -> None:
+    provider = FixedProvider("No Sundays [1]. Deposit RM 1,000 [2].")
+    result = llm_answer("q", [hit(), AGM], provider)
+    assert "Check:" not in result.text
+    assert result.text.count("mer-house-rules.pdf") == 1
+
+
+def test_same_document_not_added() -> None:
+    moving = hit(section="2. Moving in and out renovation", score=0.79)
+    result = llm_answer("q", [hit(), moving], FixedProvider("RM 1,000 [1]."))
+    assert result.sources_added == 0

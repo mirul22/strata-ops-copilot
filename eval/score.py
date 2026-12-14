@@ -22,6 +22,7 @@ class Result:
     facts_total: int
     answer: str
     rejected: bool = False
+    sources_added: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
     latency_ms: int = 0
@@ -84,6 +85,10 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
         count("Answerable questions not refused", [not r.refused for r in answerable]),
         count("Conflicts flagged", [r.conflict_flagged for r in results]),
         count("Answers rejected by the citation check", [r.rejected for r in results]),
+        count(
+            "Answers given a same-topic source by the code",
+            [r.sources_added > 0 for r in results],
+        ),
         Metric(
             "Fact recall",
             sum(r.facts_found for r in results),

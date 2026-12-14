@@ -18,6 +18,7 @@ with one line: "Conflict: [n] (date) replaces [m] (date)." The newer rule applie
 - Quote and cite; do not interpret the law. Under 80 words."""
 
 CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+SMALL_WORDS = {"a", "an", "and", "by", "for", "in", "of", "on", "the", "to"}
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,7 @@ class LlmAnswer:
     text: str
     completion: Completion | None
     rejected: bool
+    sources_added: int = 0
 
 
 def build_prompt(question: str, hits: list[Hit]) -> str:
@@ -54,6 +56,33 @@ def renumber(text: str, mapping: dict[int, int]) -> str:
     return CITATION.sub(replace, text)
 
 
+def topic_words(section: str) -> set[str]:
+    return set(re.findall(r"[a-z]+", section.lower())) - SMALL_WORDS
+
+
+def same_topic_uncited(cited: list[Hit], sent: list[Hit]) -> list[Hit]:
+    """Passages sent but not cited, from another document, whose heading shares
+    a word with a cited passage's heading."""
+    return [
+        hit
+        for hit in sent
+        if hit not in cited
+        and any(
+            hit.file != c.file and topic_words(hit.section) & topic_words(c.section)
+            for c in cited
+        )
+    ]
+
+
+def check_line(first: int, count: int) -> str:
+    refs = ", ".join(f"[{n}]" for n in range(first, first + count))
+    verb = "covers" if count == 1 else "cover"
+    return (
+        f"Check: {refs} {verb} the same topic in another document "
+        "and may say something different."
+    )
+
+
 def sources(cited: list[Hit]) -> list[str]:
     newest = max(range(len(cited)), key=lambda i: cited[i].date)
     return [
@@ -81,14 +110,11 @@ def llm_answer(question: str, hits: list[Hit], provider: Provider) -> LlmAnswer:
         return LlmAnswer(REFUSAL, completion, rejected=True)
     mapping = {old: new for new, old in enumerate(numbers, 1)}
     cited = [passed[n - 1] for n in numbers]
-    text = "\n".join(
-        [
-            renumber(body, mapping),
-            "",
-            "Sources:",
-            *sources(cited),
-            "",
-            "Not legal advice.",
-        ]
-    )
-    return LlmAnswer(text, completion, rejected=False)
+    # The model is asked to show conflicting documents but does not always do
+    # it. Showing them is a guarantee staff rely on, so the code adds them.
+    added = same_topic_uncited(cited, passed)
+    lines = [renumber(body, mapping)]
+    if added:
+        lines.append(check_line(len(cited) + 1, len(added)))
+    lines += ["", "Sources:", *sources(cited + added), "", "Not legal advice."]
+    return LlmAnswer("\n".join(lines), completion, False, len(added))
