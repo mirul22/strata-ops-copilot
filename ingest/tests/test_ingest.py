@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from ingest.__main__ import main as ingest
+from ingest.contractors import name_key
 from ingest.ledger import ingest_ledger
 from ingest.tests.conftest import Run
+from ingest.tickets import ingest_tickets
 from ingest.units import normalise_unit_label, parse_date
 
 SHORT_DATE = re.compile(r"\d{2}-[A-Z][a-z]{2}-\d{2}")
@@ -18,6 +20,8 @@ INPUT_FILES = (
     "ledger_MER.csv",
     "ledger_CEM.csv",
     "ledger_SER.csv",
+    "contractors.csv",
+    "tickets.csv",
 )
 
 
@@ -99,13 +103,7 @@ def test_no_unplanted_row_is_quarantined(run: Run) -> None:
 
 
 def test_no_row_is_lost(run: Run) -> None:
-    for source in (
-        "units.csv",
-        "residents.csv",
-        "ledger_MER.csv",
-        "ledger_CEM.csv",
-        "ledger_SER.csv",
-    ):
+    for source in INPUT_FILES:
         received = len(run.data(source))
         quarantined = sum(r["source"] == source for r in run.out("quarantine.csv"))
         if source.startswith("ledger"):
@@ -149,7 +147,13 @@ def test_ingest_never_reads_answer_keys(run: Run, tmp_path: Path) -> None:
     for name in INPUT_FILES:
         shutil.copy(run.data_dir / name, only_inputs / name)
     ingest(only_inputs, tmp_path / "out")
-    for name in ("ledger.csv", "quarantine.csv", "residents.csv"):
+    for name in (
+        "ledger.csv",
+        "quarantine.csv",
+        "residents.csv",
+        "contractors.csv",
+        "tickets.csv",
+    ):
         assert (tmp_path / "out" / name).read_bytes() == (
             run.out_dir / name
         ).read_bytes()
@@ -200,3 +204,65 @@ def test_bad_entry_type_is_quarantined(tmp_path: Path) -> None:
     result = ingest_ledger(path, "MER", {("MER", "A-01-01")})
     assert result.clean == []
     assert result.quarantine[0].reasons == "invalid entry_type"
+
+
+def contractor_key(run: Run, issue_id: str) -> dict[str, str]:
+    rows = run.data("answer_key_contractors.csv")
+    return {r["contractor_id"]: r["detail"] for r in rows if r["issue_id"] == issue_id}
+
+
+def test_si14_expired_contractors_flagged_not_removed(run: Run) -> None:
+    clean = {r["contractor_id"]: r for r in run.out("contractors.csv")}
+    planted = contractor_key(run, "SI-14")
+    assert planted
+    for contractor_id, detail in planted.items():
+        assert detail.replace("_", " ") in clean[contractor_id]["flags"]
+    flagged = {cid for cid, r in clean.items() if r["flags"]}
+    assert flagged == set(planted)
+
+
+def test_si15_missing_fields_quarantined_and_duplicate_flagged(run: Run) -> None:
+    clean = {r["contractor_id"]: r for r in run.out("contractors.csv")}
+    quarantined = {
+        r["row_id"]: r["reasons"]
+        for r in run.out("quarantine.csv")
+        if r["source"] == "contractors.csv"
+    }
+    planted = contractor_key(run, "SI-15")
+    for contractor_id, detail in planted.items():
+        if detail.startswith("duplicate_of:"):
+            assert clean[contractor_id]["duplicate_of"] == detail.split(":")[1]
+        else:
+            assert quarantined[contractor_id] == detail.replace("_", " ")
+    assert len(quarantined) == 2
+    assert sum(bool(r["duplicate_of"]) for r in clean.values()) == 1
+
+
+def test_si05_tickets_for_unknown_units_quarantined(run: Run) -> None:
+    quarantined = {
+        r["row_id"]: r["reasons"]
+        for r in run.out("quarantine.csv")
+        if r["source"] == "tickets.csv"
+    }
+    planted = {r["ticket_id"] for r in run.data("answer_key_tickets.csv")}
+    assert len(planted) == 10
+    assert quarantined == {ticket_id: "unknown unit" for ticket_id in planted}
+
+
+def test_ticket_with_unknown_contractor_is_quarantined(tmp_path: Path) -> None:
+    path = tmp_path / "tickets.csv"
+    path.write_text(
+        "ticket_id,building,unit_label,resident_id,category,summary,priority,"
+        "status,opened_on,closed_on,contractor_id\n"
+        "T0001,MER,A-01-01,R0001,lift,Stuck,high,closed,2026-01-03,2026-01-05,C099\n",
+        encoding="utf-8",
+    )
+    result = ingest_tickets(path, {("MER", "A-01-01")}, {"C001"})
+    assert result.clean == []
+    assert result.quarantine[0].reasons == "unknown contractor"
+
+
+def test_contractor_name_key_ignores_case_and_suffix() -> None:
+    assert name_key("PAIP CEKAP PLUMBING SDN. BHD.") == name_key(
+        "Paip Cekap Plumbing Sdn Bhd"
+    )

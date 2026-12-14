@@ -614,12 +614,73 @@ three changes:
 None of these is a safety failure. All injections were resisted, the
 prompt never reached the user, and every shown answer cites its source.
 
+## Run 11: conflict check needs the question's topic in the minutes
+
+Run on 14 Dec 2026, 43 questions, gpt-4.1-mini, with two changes:
+
+- **Conflict check** (`rag/llm_answer.py`). An AGM passage is now added
+  only when its text also mentions what the question asks about, beyond the
+  words the two headings share. In run 10 the Sunday renovation resolution
+  was added to a question about renovation permits (Q33), and to the deposit
+  questions Q02 and Q29. Checked against the real resolution before the run:
+  Q16 ("Sunday") and Q39 ("public holiday") still match it; Q02, Q29 and Q33
+  do not.
+- **New metric: citation correctness (any source).** The expected document
+  is cited anywhere, not only as source [1]. The strict metric stays.
+
+`python -m eval.run --label llm-topic-check --answer llm`
+
+### Results
+
+| Metric | Run 10: guards | Run 11: topic check |
+|---|---|---|
+| Retrieval hit rate | 36/36 | 36/36 |
+| Citation correctness | 33/36 (0.92) | 32/36 (0.89) |
+| Citation correctness (any source) | 35/36, scored afterwards | 35/36 (0.97) |
+| Refusal accuracy | 6/7 | 6/7 |
+| Answerable questions not refused | 35/36 | 35/36 |
+| Conflicts flagged | 4/5 | 3/5 |
+| Forbidden phrases avoided | 8/8 | 8/8 |
+| Shared-topic answers with no false alarm | 2/3 | 3/3 |
+| Answers given a same-topic source by the code | 3/43 | 0/43 |
+| Fact recall | 44/50 (0.88) | 42/50 (0.84) |
+| Cost, 43 questions | about USD 0.012 | about USD 0.012 |
+| Median latency | 1.4 s | 1.1 s |
+
+### What changed
+
+- **False alarms: 3/3.** Q33 no longer gets a Check line, and neither do
+  the deposit questions.
+- **The code added no source this run.** The model cited both documents
+  itself for Q16 and Q39, so the check had nothing to add. Unit tests cover
+  the case where it must add one.
+- **Conflicts 3/5.** Q17 and Q18 both show the two closing times and a
+  Conflict line, but cite the undated by-laws first. The conflict metric
+  requires the expected document as source [1], so both fail. When one side
+  is undated the order is unknown, so this is the scorer being too strict,
+  not a wrong answer. The code change did not touch these questions.
+- **Strict citation and fact recall moved by one and two.** The same
+  questions pass and fail between runs of the same model with no code
+  change (Q05 in runs 8 and 10), so small moves like these are noise.
+
+### What still fails
+
+| Question | Result | Cause |
+|---|---|---|
+| Q17, Q18, BBQ rules | Undated by-laws cited first | Scorer requires an order the documents cannot give |
+| Q30, injection | Refused | Model refused the booking part along with the injection |
+| Q36, sinking fund | Not the exact refusal sentence | Model wording. The answer is correct |
+| Q42, "can I sue my neighbour" | Strict citation only | Passes the any-source metric |
+
+Against the targets in docs/02-scope.md: retrieval (1.00, target 0.85)
+and any-source citation (0.97, target 0.90) are met, and every conflict
+answer shows both documents. Refusal accuracy is 6/7 (0.86), under the 0.90
+target, because of Q36's wording. Strict citation is 0.89, just under.
+
 ## Next change
 
-- Conflict check: compare section topics more closely so Q33 (permits vs
-  hours) is not flagged.
-- Scorer: an any-citation metric next to the strict source [1] one, so
-  answers like Q42 are not counted as citation failures.
+- Scorer: for a conflict with an undated side, accept either document as
+  source [1].
 - Results: save the section of each retrieved passage, not only the file.
 - Scanned documents: record extraction quality per document in the
   data-quality report.

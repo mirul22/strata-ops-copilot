@@ -51,6 +51,65 @@ class LedgerEntry(BaseModel):
     duplicate_group: str = ""
 
 
+Trade = Literal["lift", "plumbing", "electrical", "cleaning", "pest", "landscaping"]
+TicketCategory = Trade | Literal["noise", "parking"]
+
+
+class ContractorInput(BaseModel):
+    contractor_id: str
+    name: str = Field(min_length=1)
+    trade: str
+    contact_name: str
+    phone: str
+    email: str
+    buildings: str
+    licence_expiry: str
+    insurance_expiry: str
+
+
+class ContractorEntry(BaseModel):
+    contractor_id: str
+    name: str
+    trade: Trade
+    contact_name: str
+    phone: str
+    email: str
+    buildings: str
+    licence_expiry: dt.date
+    insurance_expiry: dt.date
+    flags: str = ""
+    duplicate_of: str = ""
+
+
+class TicketInput(BaseModel):
+    ticket_id: str
+    building: str
+    unit_label: str
+    resident_id: str
+    category: TicketCategory
+    summary: str
+    priority: Literal["low", "medium", "high"]
+    status: Literal["open", "in_progress", "closed"]
+    opened_on: str
+    closed_on: str
+    contractor_id: str
+
+
+class TicketEntry(BaseModel):
+    ticket_id: str
+    building: str
+    unit_id: str
+    unit_label: str
+    resident_id: str
+    category: TicketCategory
+    summary: str
+    priority: str
+    status: str
+    opened_on: dt.date
+    closed_on: dt.date | None
+    contractor_id: str
+
+
 class QuarantineRow(BaseModel):
     source: str
     row_id: str
@@ -85,6 +144,7 @@ class SourceStats(BaseModel):
     duplicate_rows: int = 0
     multi_building_residents: list[str] = []
     reasons: dict[str, int] = {}
+    flags: dict[str, int] = {}
 
 
 @dataclass
