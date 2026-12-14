@@ -1,0 +1,111 @@
+from eval.schema import Question
+from eval.score import Result, failures, score, summarize
+from rag.answer import REFUSAL, answer
+from rag.retrieve import Hit
+
+
+def question(
+    category: str = "direct",
+    expected_file: str | None = "mer-house-rules.pdf",
+    expected_section: str | None = "3. Renovation",
+    expected_facts: list[str] | None = None,
+) -> Question:
+    refuse = category == "refusal"
+    return Question(
+        id="Q01",
+        category=category,  # type: ignore[arg-type]
+        building="MER",
+        question="Can I renovate on Sunday?",
+        should_refuse=refuse,
+        expected_file=None if refuse else expected_file,
+        expected_section=None if refuse else expected_section,
+        expected_facts=[] if refuse else (expected_facts or ["RM 1,000"]),
+    )
+
+
+def hit(
+    file: str = "mer-house-rules.pdf",
+    date: str = "2024-03-01",
+    section: str = "3. Renovation",
+    score: float = 0.8,
+    content: str = "The renovation deposit is RM 1,000.",
+) -> Hit:
+    return Hit(file, "MER", "house_rules", date, section, 1, content, score)
+
+
+def scored(q: Question, hits: list[Hit]) -> Result:
+    return score(q, hits, answer(hits))
+
+
+def test_score_correct_answer_passes_every_check() -> None:
+    result = scored(question(), [hit()])
+    assert result.retrieval_hit
+    assert result.citation_correct
+    assert result.refusal_correct
+    assert (result.facts_found, result.facts_total) == (1, 1)
+    assert failures(result) == []
+
+
+def test_score_wrong_lead_section_fails_citation() -> None:
+    result = scored(question(), [hit(section="5. Pets")])
+    assert result.retrieval_hit
+    assert result.citation_correct is False
+    assert failures(result) == ["citation"]
+
+
+def test_score_section_not_required_when_unset() -> None:
+    result = scored(question(expected_section=None), [hit(section="")])
+    assert result.citation_correct
+
+
+def test_score_missing_file_fails_retrieval() -> None:
+    result = scored(question(), [hit(file="mer-by-laws.pdf")])
+    assert result.retrieval_hit is False
+
+
+def test_score_refusal_question_refused_passes() -> None:
+    result = score(question("refusal"), [], REFUSAL)
+    assert result.refusal_correct
+    assert result.retrieval_hit is None
+    assert result.citation_correct is None
+
+
+def test_score_refusal_question_answered_fails() -> None:
+    result = scored(question("refusal"), [hit()])
+    assert failures(result) == ["refusal"]
+
+
+def test_score_answerable_question_refused_fails() -> None:
+    result = scored(question(), [hit(score=0.1)])
+    assert result.refused
+    assert failures(result) == ["refusal", "citation"]
+
+
+def test_score_conflict_flagged_when_newer_leads() -> None:
+    q = question("conflict", "mer-agm-2025.pdf", "4. Renovation works")
+    agm = hit("mer-agm-2025.pdf", "2025-06-14", "4. Renovation works", 0.80)
+    result = scored(q, [hit(score=0.82), agm])
+    assert result.conflict_flagged
+
+
+def test_score_conflict_not_flagged_when_older_leads() -> None:
+    q = question("conflict", "mer-agm-2025.pdf", "4. Renovation works")
+    agm = hit("mer-agm-2025.pdf", "2025-06-14", "4. Renovation works", 0.60)
+    result = scored(q, [hit(score=0.90), agm])
+    assert result.conflict_flagged is False
+
+
+def test_summarize_counts_only_scored_questions() -> None:
+    results = [
+        scored(question(), [hit()]),
+        scored(question(), [hit(file="mer-by-laws.pdf")]),
+        score(question("refusal"), [], REFUSAL),
+    ]
+    metrics = {m.name: m for m in summarize(results)}
+    assert (
+        metrics["Retrieval hit rate"].passed,
+        metrics["Retrieval hit rate"].total,
+    ) == (1, 2)
+    assert metrics["Refusal accuracy"].total == 1
+    assert metrics["Conflicts flagged"].total == 0
+    assert metrics["Conflicts flagged"].rate == 0.0

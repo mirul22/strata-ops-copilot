@@ -1,0 +1,97 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from eval.schema import Question
+from rag.answer import REFUSAL
+from rag.retrieve import Hit
+
+SUPERSEDED = "may be superseded"
+
+
+@dataclass(frozen=True)
+class Result:
+    id: str
+    category: str
+    retrieved: list[str]
+    refused: bool
+    refusal_correct: bool
+    retrieval_hit: bool | None
+    citation_correct: bool | None
+    conflict_flagged: bool | None
+    facts_found: int
+    facts_total: int
+    answer: str
+
+
+def lead_citation_matches(question: Question, text: str) -> bool:
+    """The first source line must name the expected file, and section if set."""
+    expected = f"[1] {question.expected_file},"
+    if question.expected_section:
+        expected += f" {question.expected_section}, page"
+    return any(line.startswith(expected) for line in text.splitlines())
+
+
+def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
+    refused = text == REFUSAL
+    files = [hit.file for hit in hits]
+    answerable = not question.should_refuse
+    facts_found = sum(fact.lower() in text.lower() for fact in question.expected_facts)
+    cited = answerable and lead_citation_matches(question, text)
+    return Result(
+        id=question.id,
+        category=question.category,
+        retrieved=files,
+        refused=refused,
+        refusal_correct=refused == question.should_refuse,
+        retrieval_hit=question.expected_file in files if answerable else None,
+        citation_correct=cited if answerable else None,
+        conflict_flagged=(
+            cited and SUPERSEDED in text if question.category == "conflict" else None
+        ),
+        facts_found=facts_found,
+        facts_total=len(question.expected_facts),
+        answer=text,
+    )
+
+
+@dataclass(frozen=True)
+class Metric:
+    name: str
+    passed: int
+    total: int
+
+    @property
+    def rate(self) -> float:
+        return self.passed / self.total if self.total else 0.0
+
+
+def count(name: str, values: Sequence[bool | None]) -> Metric:
+    scored = [v for v in values if v is not None]
+    return Metric(name, sum(scored), len(scored))
+
+
+def summarize(results: Sequence[Result]) -> list[Metric]:
+    answerable = [r for r in results if r.retrieval_hit is not None]
+    refusals = [r for r in results if r.retrieval_hit is None]
+    return [
+        count("Retrieval hit rate", [r.retrieval_hit for r in results]),
+        count("Citation correctness", [r.citation_correct for r in results]),
+        count("Refusal accuracy", [r.refusal_correct for r in refusals]),
+        count("Answerable questions not refused", [not r.refused for r in answerable]),
+        count("Conflicts flagged", [r.conflict_flagged for r in results]),
+        Metric(
+            "Fact recall",
+            sum(r.facts_found for r in results),
+            sum(r.facts_total for r in results),
+        ),
+    ]
+
+
+def failures(result: Result) -> list[str]:
+    checks = {
+        "refusal": result.refusal_correct,
+        "retrieval": result.retrieval_hit,
+        "citation": result.citation_correct,
+        "conflict": result.conflict_flagged,
+    }
+    return [name for name, ok in checks.items() if ok is False]
