@@ -8,4 +8,4 @@ node_modules/
 .next/
 .env
 data/out/
-ingest/out/
+ingest/out/*.egg-info/

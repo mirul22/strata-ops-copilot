@@ -1,0 +1,86 @@
+{
+  "sources": [
+    {
+      "source": "units.csv",
+      "rows": 620,
+      "clean": 620,
+      "quarantined": 0,
+      "labels_normalised": 0,
+      "dates_reformatted": 0,
+      "duplicate_groups": 0,
+      "duplicate_rows": 0,
+      "multi_building_residents": [],
+      "reasons": {}
+    },
+    {
+      "source": "residents.csv",
+      "rows": 763,
+      "clean": 763,
+      "quarantined": 0,
+      "labels_normalised": 112,
+      "dates_reformatted": 0,
+      "duplicate_groups": 0,
+      "duplicate_rows": 0,
+      "multi_building_residents": [
+        "R0030",
+        "R0138",
+        "R0344"
+      ],
+      "reasons": {}
+    },
+    {
+      "source": "ledger_CEM.csv",
+      "rows": 4625,
+      "clean": 4389,
+      "quarantined": 236,
+      "labels_normalised": 314,
+      "dates_reformatted": 34,
+      "duplicate_groups": 90,
+      "duplicate_rows": 180,
+      "multi_building_residents": [],
+      "reasons": {
+        "invalid date": 68,
+        "missing date": 33,
+        "missing amount": 45,
+        "negative amount": 45,
+        "unknown unit": 45
+      }
+    },
+    {
+      "source": "ledger_MER.csv",
+      "rows": 7067,
+      "clean": 6706,
+      "quarantined": 361,
+      "labels_normalised": 480,
+      "dates_reformatted": 51,
+      "duplicate_groups": 137,
+      "duplicate_rows": 274,
+      "multi_building_residents": [],
+      "reasons": {
+        "invalid date": 104,
+        "missing date": 51,
+        "missing amount": 69,
+        "negative amount": 68,
+        "unknown unit": 69
+      }
+    },
+    {
+      "source": "ledger_SER.csv",
+      "rows": 1971,
+      "clean": 1871,
+      "quarantined": 100,
+      "labels_normalised": 134,
+      "dates_reformatted": 14,
+      "duplicate_groups": 38,
+      "duplicate_rows": 76,
+      "multi_building_residents": [],
+      "reasons": {
+        "invalid date": 29,
+        "missing amount": 19,
+        "negative amount": 19,
+        "missing date": 14,
+        "unknown unit": 19
+      }
+    }
+  ]
+}

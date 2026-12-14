@@ -1,12 +1,16 @@
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from eval.schema import load_questions
-from eval.score import Metric, Result, failures, score, summarize
+from eval.score import Metric, Result, failed_at, failures, score, summarize
 from rag.answer import THRESHOLD, answer
+from rag.llm import Provider, provider_from_env
+from rag.llm_answer import llm_answer
 from rag.retrieve import embed_query, retrieve
 from rag.store import connect
 
@@ -15,13 +19,27 @@ QUESTIONS = EVAL_DIR / "questions.jsonl"
 RESULTS_DIR = EVAL_DIR / "results"
 
 
-def run(k: int) -> list[Result]:
+def run(k: int, provider: Provider | None) -> list[Result]:
+    """With no provider the answer is the extract; otherwise the LLM writes it."""
     results = []
     with connect() as conn:
         for question in load_questions(QUESTIONS):
             vector = embed_query(question.question)
             hits = retrieve(conn, vector, k, question.building)
-            results.append(score(question, hits, answer(hits)))
+            if provider is None:
+                results.append(score(question, hits, answer(hits)))
+                continue
+            generated = llm_answer(question.question, hits, provider)
+            result = score(question, hits, generated.text)
+            if generated.completion:
+                result = replace(
+                    result,
+                    rejected=generated.rejected,
+                    input_tokens=generated.completion.input_tokens,
+                    output_tokens=generated.completion.output_tokens,
+                    latency_ms=generated.completion.latency_ms,
+                )
+            results.append(result)
     return results
 
 
@@ -41,14 +59,17 @@ def category_table(results: list[Result]) -> str:
 
 
 def failures_table(results: list[Result]) -> str:
-    rows = ["| Question | Category | Failed checks | Retrieved |", "|---|---|---|---|"]
+    rows = [
+        "| Question | Category | Failed at | Failed checks | Retrieved |",
+        "|---|---|---|---|---|",
+    ]
     for result in results:
         failed = failures(result)
         if failed:
             retrieved = ", ".join(result.retrieved) or "nothing"
             rows.append(
-                f"| {result.id} | {result.category} | {', '.join(failed)} "
-                f"| {retrieved} |"
+                f"| {result.id} | {result.category} | {failed_at(result)} "
+                f"| {', '.join(failed)} | {retrieved} |"
             )
     return "\n".join(rows) if len(rows) > 2 else "No failed checks."
 
@@ -57,9 +78,12 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m eval.run")
     parser.add_argument("--label", required=True, help="name for this run")
     parser.add_argument("-k", type=int, default=5)
+    parser.add_argument("--answer", choices=["extract", "llm"], default="extract")
     args = parser.parse_args(argv)
+    load_dotenv()
 
-    results = run(args.k)
+    provider = provider_from_env() if args.answer == "llm" else None
+    results = run(args.k, provider)
     metrics = summarize(results)
     RESULTS_DIR.mkdir(exist_ok=True)
     path = RESULTS_DIR / f"{args.label}.json"
@@ -68,12 +92,16 @@ def main(argv: list[str] | None = None) -> None:
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "k": args.k,
         "threshold": THRESHOLD,
+        "answer": args.answer,
+        "provider": provider.name if provider else None,
+        "model": getattr(provider, "model", None),
         "metrics": [asdict(m) | {"rate": round(m.rate, 3)} for m in metrics],
         "results": [asdict(r) for r in results],
     }
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Run '{args.label}', k={args.k}, threshold={THRESHOLD}\n")
+    answered_by = provider.name if provider else "extract"
+    print(f"Run '{args.label}', k={args.k}, threshold={THRESHOLD}, {answered_by}\n")
     print(metrics_table(metrics))
     print()
     print(category_table(results))

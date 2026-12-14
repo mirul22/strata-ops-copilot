@@ -147,9 +147,62 @@ Failures 1 and 2 need something that reads the passages, not a better
 ranking. That is what the LLM answer step does: it answers only from the
 retrieved passages and says when they do not contain the answer.
 
+## Run 3: LLM answers (gpt-4o-mini)
+
+Run on 14 Dec 2026, same retrieval as run 2 (k = 5, threshold 0.60).
+`python -m eval.run --label llm-gpt-4o-mini --answer llm`. The passages
+that pass the threshold go to the model, newest first, with IC numbers and
+phone numbers redacted. The model must answer only from them, cite each
+claim, and reply "I could not find this in the documents." when they do not
+hold the answer. An answer that cites a passage it was not given is
+rejected.
+
+### Before and after
+
+| Metric | Run 2: extract | Run 3: LLM | Target |
+|---|---|---|---|
+| Retrieval hit rate | 22/22 (1.00) | 22/22 (1.00) | 0.85 |
+| Citation correctness | 17/22 (0.77) | 20/22 (0.91) | 0.90 |
+| Refusal accuracy | 0/3 | 3/3 | 0.90 |
+| Answerable questions not refused | 22/22 | 21/22 | |
+| Conflicts flagged | 4/4 | 3/4 | All |
+| Answers rejected by the citation check | | 0/25 | |
+| Fact recall | 25/35 (0.71) | 27/35 (0.77) | |
+
+Cost and speed for the 25 questions: 15,117 input tokens and 647 output
+tokens, about USD 0.003 in total at gpt-4o-mini list prices. Median latency
+per answer was 1.2 seconds, the slowest 2.5 seconds.
+
+The model fixed the two answer problems from run 2. All three
+unanswerable questions are now refused, and Q02, Q09 and Q12 now cite the
+document that holds the fact, not just the newest one on the topic. Two of
+the three scanned-document questions (Q23, Q25) also pass now: the model
+reads through the garbled text that ranked them low.
+
+### Retrieval failures and answer failures
+
+Every failure in this run is an answer failure. The expected document was
+retrieved for all 22 answerable questions.
+
+| Question | What happened |
+|---|---|
+| Q16, conflict | "Can I renovate on Sunday?" The answer is right: no, from the 2025 AGM. But it cites only the AGM and does not mention that the house rules still allow Sunday work, so the conflict is not shown to staff. The prompt asks for both; the model gave one. |
+| Q24, scanned by-laws | "Can I have a barbecue in the Seroja rooftop garden?" The model refused. The passage says open flames are not allowed, but in the scanned text the words are garbled, and the model would not answer from it. |
+| Q05, direct | The answer is right (RM 280) and cites both AGMs, but cites the 2024 minutes first. The scorer counts source [1] only, so this fails on order, not on content. |
+
+Fact recall is lower than citation correctness because the model answers
+what was asked, not every fact in the expected list. For example, Q01 asks
+for pool hours and the answer leaves out the monthly cleaning day. This is
+the scorer being strict, not a wrong answer.
+
 ## Next change
 
-Add the LLM answer step, with the mock provider as the default and a check
-that every citation points to a retrieved passage. Then re-run and record
-retrieval failures and answer failures separately. Failure 3 is a separate
-item: extraction quality per document in the data-quality report.
+- Conflicts: make the "give both and say which is newer" rule harder to
+  skip, for example by asking for a separate line when passages disagree,
+  then re-run the four conflict questions.
+- Scorer: count a citation as correct when the expected document is cited
+  anywhere, and keep the source [1] rule as a stricter second number.
+- Scanned documents: record extraction quality per document in the
+  data-quality report, so a garbled file is flagged before it reaches the
+  model.
+- Grow the eval set to 40 with prompt-injection and role questions.

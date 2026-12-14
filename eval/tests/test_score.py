@@ -1,5 +1,5 @@
 from eval.schema import Question
-from eval.score import Result, failures, score, summarize
+from eval.score import Result, failed_at, failures, score, summarize
 from rag.answer import REFUSAL, answer
 from rag.retrieve import Hit
 
@@ -109,3 +109,9 @@ def test_summarize_counts_only_scored_questions() -> None:
     assert metrics["Refusal accuracy"].total == 1
     assert metrics["Conflicts flagged"].total == 0
     assert metrics["Conflicts flagged"].rate == 0.0
+
+
+def test_failed_at_separates_retrieval_from_answer() -> None:
+    assert failed_at(scored(question(), [hit()])) == ""
+    assert failed_at(scored(question(), [hit(file="mer-by-laws.pdf")])) == "retrieval"
+    assert failed_at(scored(question(), [hit(section="5. Pets")])) == "answer"

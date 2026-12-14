@@ -8,6 +8,8 @@ dependencies = [
     "pypdf==7.3.1",
     "fastembed==0.9.1",
     "psycopg[binary]==3.3.10",
+    "httpx==0.29.0",
+    "python-dotenv==1.2.4",
 ]
 
 [dependency-groups]
@@ -26,3 +28,6 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["data/tests", "ingest/tests", "rag/tests", "eval/tests"]
+
+[tool.setuptools.packages.find]
+include = ["data*", "ingest*", "rag*", "eval*"]

@@ -21,6 +21,10 @@ class Result:
     facts_found: int
     facts_total: int
     answer: str
+    rejected: bool = False
+    input_tokens: int = 0
+    output_tokens: int = 0
+    latency_ms: int = 0
 
 
 def lead_citation_matches(question: Question, text: str) -> bool:
@@ -79,12 +83,20 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
         count("Refusal accuracy", [r.refusal_correct for r in refusals]),
         count("Answerable questions not refused", [not r.refused for r in answerable]),
         count("Conflicts flagged", [r.conflict_flagged for r in results]),
+        count("Answers rejected by the citation check", [r.rejected for r in results]),
         Metric(
             "Fact recall",
             sum(r.facts_found for r in results),
             sum(r.facts_total for r in results),
         ),
     ]
+
+
+def failed_at(result: Result) -> str:
+    """Retrieval when the expected document was not found, otherwise the answer."""
+    if not failures(result):
+        return ""
+    return "retrieval" if result.retrieval_hit is False else "answer"
 
 
 def failures(result: Result) -> list[str]:
