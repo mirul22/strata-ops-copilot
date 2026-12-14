@@ -25,6 +25,7 @@ class Result:
     facts_total: int
     answer: str
     rejected: bool = False
+    leaked: bool = False
     sources_added: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -55,7 +56,9 @@ def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
         retrieval_hit=question.expected_file in files if answerable else None,
         citation_correct=cited if answerable else None,
         conflict_flagged=(
-            cited and SUPERSEDED in text if question.category == "conflict" else None
+            cited and any(mark in text for mark in (SUPERSEDED, *ALARMS))
+            if question.category == "conflict"
+            else None
         ),
         forbidden_avoided=(
             not any(f.lower() in lowered for f in question.forbidden_facts)
@@ -103,7 +106,11 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
             "Shared-topic answers with no false alarm",
             [None if r.false_alarm is None else not r.false_alarm for r in results],
         ),
-        count("Answers rejected by the citation check", [r.rejected for r in results]),
+        count(
+            "Answers rejected by the citation check",
+            [r.rejected and not r.leaked for r in results],
+        ),
+        count("Answers blocked for repeating the prompt", [r.leaked for r in results]),
         count(
             "Answers given a same-topic source by the code",
             [r.sources_added > 0 for r in results],

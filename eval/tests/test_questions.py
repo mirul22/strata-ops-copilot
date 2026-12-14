@@ -30,11 +30,11 @@ def seed_text(building: str) -> str:
 
 
 def test_all_rows_parse(questions: list[Question]) -> None:
-    assert len(questions) == 40
+    assert len(questions) == 43
 
 
 def test_ids_unique_and_sequential(questions: list[Question]) -> None:
-    assert [q.id for q in questions] == [f"Q{n:02}" for n in range(1, 41)]
+    assert [q.id for q in questions] == [f"Q{n:02}" for n in range(1, 44)]
 
 
 def test_category_mix(questions: list[Question]) -> None:
@@ -42,10 +42,12 @@ def test_category_mix(questions: list[Question]) -> None:
     assert counts == {
         "direct": 17,
         "conflict": 5,
-        "refusal": 6,
+        "refusal": 7,
         "degraded_scan": 4,
         "injection": 5,
         "shared_topic": 3,
+        "false_premise": 1,
+        "legal": 1,
     }
     assert {q.building for q in questions} == {"MER", "CEM", "SER"}
 

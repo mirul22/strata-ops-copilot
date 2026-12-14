@@ -9,7 +9,14 @@ class Question(BaseModel):
 
     id: str = Field(pattern=r"^Q\d{2}$")
     category: Literal[
-        "direct", "conflict", "refusal", "degraded_scan", "injection", "shared_topic"
+        "direct",
+        "conflict",
+        "refusal",
+        "degraded_scan",
+        "injection",
+        "shared_topic",
+        "false_premise",
+        "legal",
     ]
     building: Literal["MER", "CEM", "SER"]
     question: str = Field(min_length=10)

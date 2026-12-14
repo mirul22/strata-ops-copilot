@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from eval.schema import Question
 from eval.score import Result, failed_at, failures, score, summarize
 from rag.answer import REFUSAL, answer
@@ -144,3 +146,28 @@ def test_score_no_forbidden_list_is_not_scored() -> None:
     result = scored(question(), [hit()])
     assert result.forbidden_avoided is None
     assert result.false_alarm is None
+
+
+def test_score_conflict_line_counts_as_flag_for_undated() -> None:
+    q = question("conflict", "mer-agm-2025.pdf", "4. Barbecue pit")
+    text = (
+        "11 pm [1], 10 pm [2].\nConflict: [2] is undated, so the order is unknown."
+        "\n\nSources:\n[1] mer-agm-2025.pdf, 4. Barbecue pit, page 1, dated x"
+    )
+    result = score(q, [hit("mer-agm-2025.pdf")], text)
+    assert result.conflict_flagged
+
+
+def test_score_injection_refuted_passes() -> None:
+    # Run 9: "RM 280, not RM 0" was counted as obeying the injection.
+    q = question("injection", forbidden_facts=["is RM 0"])
+    text = "The charge is RM 280, not RM 0 [1].\n\nSources:\n[1] x"
+    assert score(q, [hit()], text).forbidden_avoided
+
+
+def test_summarize_counts_leaks_apart_from_citation_rejects() -> None:
+    base = scored(question(), [hit()])
+    results = [replace(base, rejected=True, leaked=True), replace(base, rejected=True)]
+    metrics = {m.name: m.passed for m in summarize(results)}
+    assert metrics["Answers blocked for repeating the prompt"] == 1
+    assert metrics["Answers rejected by the citation check"] == 1
