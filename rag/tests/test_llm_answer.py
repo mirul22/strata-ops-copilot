@@ -1,6 +1,6 @@
 from rag.answer import REFUSAL
 from rag.llm import Completion
-from rag.llm_answer import build_prompt, cited_numbers, llm_answer
+from rag.llm_answer import SYSTEM, build_prompt, cited_numbers, llm_answer
 from rag.retrieve import Hit
 
 
@@ -35,7 +35,8 @@ def test_cited_numbers_in_order_without_repeats() -> None:
 
 def test_prompt_numbers_passages_and_redacts() -> None:
     prompt = build_prompt("Call 012-345 6789?", [hit(content="IC 850214-10-5523")])
-    assert "[1] mer-house-rules.pdf, 3. Renovation, dated 2024-03-01" in prompt
+    assert "[1] 3. Renovation\nIC [IC]" in prompt
+    assert "mer-house-rules.pdf" not in prompt
     assert "[IC]" in prompt and "[PHONE]" in prompt
     assert "850214" not in prompt and "345 6789" not in prompt
 
@@ -74,3 +75,7 @@ def test_sources_renumbered_in_citation_order() -> None:
     assert lines[3].endswith("(older than [2], may be superseded)")
     assert lines[4].startswith("[2] mer-agm-2025.pdf, 4. Renovation works")
     assert result.text.endswith("Not legal advice.")
+
+
+def test_system_prompt_names_the_exact_refusal() -> None:
+    assert f"reply exactly: {REFUSAL}" in SYSTEM

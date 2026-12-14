@@ -195,14 +195,72 @@ what was asked, not every fact in the expected list. For example, Q01 asks
 for pool hours and the answer leaves out the monthly cleaning day. This is
 the scorer being strict, not a wrong answer.
 
+## Run 4: tighter prompt
+
+Run on 14 Dec 2026, same retrieval and model as run 3.
+`python -m eval.run --label llm-tight-prompt --answer llm`. Two changes in
+`rag/llm_answer.py`:
+
+- The system prompt was rewritten. It is the same length (107 words) but
+  drops the role sentence, requires a closing line
+  `Conflict: [n] (date) replaces [m] (date).` when passages disagree, tells
+  the model scanned text may have OCR errors, and replaces "do not give
+  legal advice" with "quote and cite; do not interpret the law".
+- Passage headers carry only the number and section. Each chunk already
+  starts with its document title and date, so the file name and date were
+  being sent twice.
+
+### Before and after
+
+| Metric | Run 3 | Run 4 | Target |
+|---|---|---|---|
+| Retrieval hit rate | 22/22 | 22/22 | 0.85 |
+| Citation correctness | 20/22 (0.91) | 22/22 (1.00) | 0.90 |
+| Refusal accuracy | 3/3 | 3/3 | 0.90 |
+| Answerable questions not refused | 21/22 | 22/22 | |
+| Conflicts flagged | 3/4 | 3/4 | All |
+| Answers rejected by the citation check | 0/25 | 0/25 | |
+| Fact recall | 27/35 (0.77) | 28/35 (0.80) | |
+| Input tokens, 25 questions | 15,117 | 13,391 (-11%) | |
+| Median latency | 1.2 s | 1.3 s | |
+
+What changed:
+
+- **Q24 fixed.** The scanned by-laws passage was answered ("open flames
+  are not allowed") instead of refused. This is the OCR line.
+- **Q05 fixed.** The answer now cites the 2025 minutes first.
+- **Conflict lines appear.** Q17 and Q18 now end with a `Conflict:` line
+  naming the AGM minutes as replacing the by-laws.
+- **Input tokens down 11%** from the shorter passage headers, with no loss
+  on any metric.
+- **Latency** moved by 0.1 s, which is within normal variation for one run.
+
+### What still fails
+
+**Q16 is still not flagged, and the prompt alone did not fix it.** The
+house rules passage on renovation (passage [2]) was sent to the model, as
+the run 2 sources show, but the model cited only the 2025 AGM and wrote no
+`Conflict:` line. The AGM text says renovation on Monday to Saturday
+"continue at the hours in force", which may read to the model as agreeing
+with the house rules, not replacing them.
+
+A rule that matters this much should not depend on the model noticing it.
+The next change moves the check into code: when the answer cites a passage,
+and an older passage on the same topic was sent but not cited, the code adds
+it to the sources marked as possibly superseded. That costs no tokens and
+gives the same result every run.
+
+Q18 lost one expected fact: the answer gives the new rule (1 day ahead) and
+names the old document in the conflict line, but not the old rule (3 days).
+
 ## Next change
 
-- Conflicts: make the "give both and say which is newer" rule harder to
-  skip, for example by asking for a separate line when passages disagree,
-  then re-run the four conflict questions.
+- Conflicts: a code check that adds an uncited older passage on the same
+  topic to the sources, then re-run.
 - Scorer: count a citation as correct when the expected document is cited
   anywhere, and keep the source [1] rule as a stricter second number.
+- Results: save the section of each retrieved passage, not only the file,
+  so a failure can be traced without re-running.
 - Scanned documents: record extraction quality per document in the
-  data-quality report, so a garbled file is flagged before it reaches the
-  model.
+  data-quality report.
 - Grow the eval set to 40 with prompt-injection and role questions.
