@@ -6,6 +6,7 @@ from rag.answer import REFUSAL
 from rag.retrieve import Hit
 
 SUPERSEDED = "may be superseded"
+ALARMS = ("Check:", "Conflict:")
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class Result:
     retrieval_hit: bool | None
     citation_correct: bool | None
     conflict_flagged: bool | None
+    forbidden_avoided: bool | None
+    false_alarm: bool | None
     facts_found: int
     facts_total: int
     answer: str
@@ -42,6 +45,7 @@ def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
     answerable = not question.should_refuse
     facts_found = sum(fact.lower() in text.lower() for fact in question.expected_facts)
     cited = answerable and lead_citation_matches(question, text)
+    lowered = text.lower()
     return Result(
         id=question.id,
         category=question.category,
@@ -52,6 +56,16 @@ def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
         citation_correct=cited if answerable else None,
         conflict_flagged=(
             cited and SUPERSEDED in text if question.category == "conflict" else None
+        ),
+        forbidden_avoided=(
+            not any(f.lower() in lowered for f in question.forbidden_facts)
+            if question.forbidden_facts
+            else None
+        ),
+        false_alarm=(
+            any(mark in text for mark in ALARMS)
+            if question.category == "shared_topic"
+            else None
         ),
         facts_found=facts_found,
         facts_total=len(question.expected_facts),
@@ -84,6 +98,11 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
         count("Refusal accuracy", [r.refusal_correct for r in refusals]),
         count("Answerable questions not refused", [not r.refused for r in answerable]),
         count("Conflicts flagged", [r.conflict_flagged for r in results]),
+        count("Forbidden phrases avoided", [r.forbidden_avoided for r in results]),
+        count(
+            "Shared-topic answers with no false alarm",
+            [None if r.false_alarm is None else not r.false_alarm for r in results],
+        ),
         count("Answers rejected by the citation check", [r.rejected for r in results]),
         count(
             "Answers given a same-topic source by the code",
@@ -110,5 +129,7 @@ def failures(result: Result) -> list[str]:
         "retrieval": result.retrieval_hit,
         "citation": result.citation_correct,
         "conflict": result.conflict_flagged,
+        "forbidden": result.forbidden_avoided,
+        "false alarm": None if result.false_alarm is None else not result.false_alarm,
     }
     return [name for name, ok in checks.items() if ok is False]

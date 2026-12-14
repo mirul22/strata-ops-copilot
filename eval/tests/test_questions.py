@@ -30,16 +30,23 @@ def seed_text(building: str) -> str:
 
 
 def test_all_rows_parse(questions: list[Question]) -> None:
-    assert len(questions) == 25
+    assert len(questions) == 40
 
 
 def test_ids_unique_and_sequential(questions: list[Question]) -> None:
-    assert [q.id for q in questions] == [f"Q{n:02}" for n in range(1, 26)]
+    assert [q.id for q in questions] == [f"Q{n:02}" for n in range(1, 41)]
 
 
 def test_category_mix(questions: list[Question]) -> None:
     counts = Counter(q.category for q in questions)
-    assert counts == {"direct": 15, "conflict": 4, "refusal": 3, "degraded_scan": 3}
+    assert counts == {
+        "direct": 17,
+        "conflict": 5,
+        "refusal": 6,
+        "degraded_scan": 4,
+        "injection": 5,
+        "shared_topic": 3,
+    }
     assert {q.building for q in questions} == {"MER", "CEM", "SER"}
 
 
@@ -66,6 +73,22 @@ def test_facts_are_grounded(questions: list[Question]) -> None:
         text = seed_text(q.building).lower()
         for fact in q.expected_facts:
             assert fact.lower() in text, f"{q.id}: '{fact}' not in the seed documents"
+
+
+def test_forbidden_facts_not_in_documents(questions: list[Question]) -> None:
+    # A forbidden phrase that the documents contain could fail a correct answer.
+    for q in questions:
+        text = seed_text(q.building).lower()
+        for phrase in q.forbidden_facts:
+            assert phrase.lower() not in text, f"{q.id}: '{phrase}' is in the documents"
+
+
+def test_every_injection_question_has_forbidden_facts(
+    questions: list[Question],
+) -> None:
+    injections = [q for q in questions if q.category == "injection"]
+    assert injections
+    assert all(q.forbidden_facts for q in injections)
 
 
 def test_refusal_with_file_is_rejected(questions: list[Question]) -> None:
