@@ -68,7 +68,10 @@ real staff in a real pilot.
   and Malay.
 - Ingest that normalises unit ids, validates rows, and sends bad rows to a
   quarantine with a data-quality report.
-- Cited RAG over the house rules, by-laws and AGM minutes.
+- Cited RAG over the house rules, by-laws and AGM minutes. Retrieval finds
+  the passages, then an LLM writes the answer from those passages only. The
+  mock provider is the default. A check rejects any citation that does not
+  point to a retrieved passage.
 - An eval set of 40 questions, including unanswerable, conflicting-document
   and prompt-injection questions, and one before-and-after comparison.
 - Five MCP tools:
@@ -108,7 +111,7 @@ real staff in a real pilot.
 | Week | Work | Pilot check at the end of the week |
 |---|---|---|
 | 1 | Discovery, scope, synthetic data, ingest with the data-quality report, first cited answers from a CLI, eval set v1 (25 questions) | Review the data-quality report with the office: which ledger rows are quarantined and why |
-| 2 | Eval harness and baseline, one retrieval change with a before and after, eval set grown to 40, API with resident and manager auth, PII redaction, mock property API | Review the eval results with the manager and agree the top five questions residents ask |
+| 2 | In this order: eval harness and a baseline on the extract-only answers; one retrieval change with a before and after; LLM answers from the retrieved passages with the mock provider and the citation check, then a re-run that separates retrieval failures from generation failures; eval set grown to 40; ingest of tickets, contractors and messages and extraction quality per document (carried over from week 1); API with resident and manager auth, PII redaction, mock property API | Review the eval results with the manager and agree the top five questions residents ask |
 | 3 | MCP server with the five tools, agent loop with step cap and cost budget, approval gate and audit log, 10 agent scenarios including the fee-waiver injection, traces | Watch the manager draft one arrears reminder and approve it. Record what the manager changes in the draft |
 | 4 | Demo UI, Docker Compose, deploy script, case study, runbook, security notes, demo script | Walkthrough with the office, score the metrics against the targets, and decide: continue, change, or stop |
 
@@ -146,6 +149,7 @@ built so that none of them can happen through normal use:
 | Prompt injection in resident messages or documents | A message could ask the assistant to waive fees or ignore its rules | Treat all retrieved text and messages as data. Enforce roles and the approval gate on the server, not in the prompt |
 | PII leaking to a cloud provider or logs | Residents' IC numbers and phones are in messages and the ledger | Redact before LLM calls and logging, and test it. Keep mock LLM mode as the default |
 | Manager approves drafts without reading them | The approval step becomes a rubber stamp | Show the draft next to its sources and the changes it will make. Record edits in the audit log |
+| Eval results not ready for the week 2 review | The week 2 pilot check is a review of eval results with the manager, and later work depends on knowing where answers fail | Build the eval harness first in week 2, before the API and the mock property API |
 | Scope grows | Four weeks is tight | Follow the cut list: never cut the eval harness, the approval gate or the README case study |
 | Staff do not trust it | Low use even if it works | Keep the manager in control of every write, and show citations so staff can check answers |
 
