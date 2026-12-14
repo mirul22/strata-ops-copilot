@@ -253,14 +253,67 @@ gives the same result every run.
 Q18 lost one expected fact: the answer gives the new rule (1 day ahead) and
 names the old document in the conflict line, but not the old rule (3 days).
 
+## Run 5: conflict check in code
+
+Run on 14 Dec 2026, same retrieval, model and prompt as run 4.
+`python -m eval.run --label llm-conflict-check --answer llm`. One change in
+`rag/llm_answer.py`: after the model answers, any passage it was sent but
+did not cite is added to the sources when it comes from another document
+and its heading shares a word with a cited heading (for example
+"Renovation works" and "Renovation"). A line under the answer says so:
+`Check: [2] covers the same topic in another document and may say something
+different.` The existing date check marks the older source as possibly
+superseded. This costs no tokens.
+
+### Before and after
+
+| Metric | Run 4 | Run 5 | Target |
+|---|---|---|---|
+| Retrieval hit rate | 22/22 | 22/22 | 0.85 |
+| Citation correctness | 22/22 | 22/22 | 0.90 |
+| Refusal accuracy | 3/3 | 3/3 | 0.90 |
+| Answerable questions not refused | 22/22 | 22/22 | |
+| Conflicts flagged | 3/4 | 4/4 | All |
+| Answers given a same-topic source by the code | | 4/25 | |
+| Fact recall | 28/35 | 28/35 | |
+| Input tokens, 25 questions | 13,391 | 13,391 | |
+
+Every target in the scope is now met on the 25-question set.
+
+**Q16 is fixed by the code, not the model.** The model again cited only the
+2025 AGM. The code added the house rules section on renovation, marked as
+older and possibly superseded, so staff see both documents.
+
+### The cost: extra check lines
+
+The code added a source to 4 answers. Only one of them, Q16, is a real
+conflict:
+
+| Question | Added | Real conflict? |
+|---|---|---|
+| Q16, Sunday renovation | House rules, 3. Renovation | Yes |
+| Q19, visitor parking | AGM 2025, 4. Visitor parking | No: same topic, and the two documents agree |
+| Q02, renovation deposit | AGM 2025, 4. Renovation works | No: the AGM changed the hours, not the deposit |
+| Q09, maintenance charge due date | By-laws, 6. Maintenance charges and sinking fund | No: different facts on the same topic |
+
+Q02 is the worst case: the house rules passage that holds the right answer
+is labelled "may be superseded", because the newer AGM item on renovation
+was added. The answer is correct, but the label is misleading.
+
+This is a deliberate trade-off. A missed conflict gives staff a wrong rule
+with no warning. An extra check line costs them a few seconds. The check
+says "may", not "does". A tighter test, such as asking the model to confirm
+a conflict only between the passages the code found, would cut the false
+alarms at the cost of one more model call.
+
 ## Next change
 
-- Conflicts: a code check that adds an uncited older passage on the same
-  topic to the sources, then re-run.
 - Scorer: count a citation as correct when the expected document is cited
   anywhere, and keep the source [1] rule as a stricter second number.
 - Results: save the section of each retrieved passage, not only the file,
   so a failure can be traced without re-running.
 - Scanned documents: record extraction quality per document in the
   data-quality report.
-- Grow the eval set to 40 with prompt-injection and role questions.
+- Grow the eval set to 40 with prompt-injection and role questions, and add
+  a non-conflict question on a shared topic (like Q02) so false alarms are
+  measured, not just found by reading.
