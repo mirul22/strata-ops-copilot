@@ -86,23 +86,44 @@ def topic_words(section: str) -> set[str]:
     return set(re.findall(r"[a-z]+", section.lower())) - SMALL_WORDS
 
 
-def may_conflict(a: Hit, b: Hit) -> bool:
+def stems(text: str) -> set[str]:
+    """Lowercase words of four letters or more, with a plural s removed."""
+    return {w.removesuffix("s") for w in re.findall(r"[a-z]{4,}", text.lower())}
+
+
+# Words that say nothing about what a question is about.
+QUESTION_WORDS = stems(
+    "about after allowed before cempaka does from have many meranti much must "
+    "residensi seroja that there this what when where which with your"
+)
+
+
+def key_words(question: str, a: Hit, b: Hit) -> set[str]:
+    """What the question asks about, beyond the topic both headings share."""
+    shared = stems(a.section) | stems(b.section)
+    return stems(question) - QUESTION_WORDS - shared
+
+
+def may_conflict(question: str, a: Hit, b: Hit) -> bool:
     """Rules change at AGMs, so only a pair with AGM minutes on one side counts.
     Without that limit, house rules and by-laws on the same topic raised false
-    alarms in the 40-question eval."""
-    return (
-        a.file != b.file
-        and AGM_MINUTES in {a.doc_type, b.doc_type}
-        and bool(topic_words(a.section) & topic_words(b.section))
-    )
+    alarms in the 40-question eval. The minutes must also mention what the
+    question asks about: in run 10 a resolution on Sunday renovation raised a
+    false alarm on a question about renovation permits."""
+    if a.file == b.file or AGM_MINUTES not in {a.doc_type, b.doc_type}:
+        return False
+    if not topic_words(a.section) & topic_words(b.section):
+        return False
+    minutes = a if a.doc_type == AGM_MINUTES else b
+    return bool(key_words(question, a, b) & stems(minutes.content))
 
 
-def same_topic_uncited(cited: list[Hit], sent: list[Hit]) -> list[Hit]:
+def same_topic_uncited(question: str, cited: list[Hit], sent: list[Hit]) -> list[Hit]:
     """Passages sent but not cited that may conflict with a cited passage."""
     return [
         hit
         for hit in sent
-        if hit not in cited and any(may_conflict(hit, c) for c in cited)
+        if hit not in cited and any(may_conflict(question, hit, c) for c in cited)
     ]
 
 
@@ -150,7 +171,7 @@ def llm_answer(question: str, hits: list[Hit], provider: Provider) -> LlmAnswer:
     cited = [passed[n - 1] for n in numbers]
     # The model is asked to show conflicting documents but does not always do
     # it. Showing them is a guarantee staff rely on, so the code adds them.
-    added = same_topic_uncited(cited, passed)
+    added = same_topic_uncited(question, cited, passed)
     lines = [renumber(body, mapping)]
     if added:
         lines.append(check_line(len(cited) + 1, len(added)))

@@ -171,3 +171,19 @@ def test_summarize_counts_leaks_apart_from_citation_rejects() -> None:
     metrics = {m.name: m.passed for m in summarize(results)}
     assert metrics["Answers blocked for repeating the prompt"] == 1
     assert metrics["Answers rejected by the citation check"] == 1
+
+
+def test_expected_file_cited_second_counts_for_any_source() -> None:
+    q = question()
+    text = (
+        "Answer [1][2].\n\nSources:\n[1] mer-by-laws.pdf, 2. Noise, page 1, "
+        "dated x\n[2] mer-house-rules.pdf, 3. Renovation, page 1, dated y"
+    )
+    result = score(q, [hit()], text)
+    assert result.citation_correct is False
+    assert result.cited_anywhere
+
+
+def test_any_source_not_scored_for_refusal_questions() -> None:
+    q = question("refusal", None, None)
+    assert score(q, [hit()], REFUSAL).cited_anywhere is None

@@ -18,6 +18,7 @@ class Result:
     refusal_correct: bool
     retrieval_hit: bool | None
     citation_correct: bool | None
+    cited_anywhere: bool | None
     conflict_flagged: bool | None
     forbidden_avoided: bool | None
     false_alarm: bool | None
@@ -40,6 +41,14 @@ def lead_citation_matches(question: Question, text: str) -> bool:
     return any(line.startswith(expected) for line in text.splitlines())
 
 
+def cites_file(question: Question, text: str) -> bool:
+    """Any source line names the expected file, in any position."""
+    return any(
+        line.startswith("[") and f"] {question.expected_file}," in line
+        for line in text.splitlines()
+    )
+
+
 def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
     refused = text == REFUSAL
     files = [hit.file for hit in hits]
@@ -55,6 +64,7 @@ def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
         refusal_correct=refused == question.should_refuse,
         retrieval_hit=question.expected_file in files if answerable else None,
         citation_correct=cited if answerable else None,
+        cited_anywhere=cites_file(question, text) if answerable else None,
         conflict_flagged=(
             cited and any(mark in text for mark in (SUPERSEDED, *ALARMS))
             if question.category == "conflict"
@@ -98,6 +108,10 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
     return [
         count("Retrieval hit rate", [r.retrieval_hit for r in results]),
         count("Citation correctness", [r.citation_correct for r in results]),
+        count(
+            "Citation correctness (any source)",
+            [r.cited_anywhere for r in results],
+        ),
         count("Refusal accuracy", [r.refusal_correct for r in refusals]),
         count("Answerable questions not refused", [not r.refused for r in answerable]),
         count("Conflicts flagged", [r.conflict_flagged for r in results]),

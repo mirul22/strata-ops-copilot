@@ -38,7 +38,7 @@ AGM = hit(
     "2025-06-14",
     "4. Renovation works",
     0.81,
-    "No Sundays.",
+    "No renovation works are allowed on Sundays and public holidays.",
     "agm_minutes",
 )
 
@@ -98,7 +98,7 @@ def test_system_prompt_names_the_exact_refusal() -> None:
 def test_uncited_older_rule_on_same_topic_is_added() -> None:
     # Q16: the model cites the AGM only; the house rules on renovation were sent.
     provider = FixedProvider("No renovation on Sundays [1].")
-    result = llm_answer("q", [hit(), AGM], provider)
+    result = llm_answer("Can I renovate on Sunday?", [hit(), AGM], provider)
     lines = result.text.splitlines()
     assert lines[1] == (
         "Check: [2] covers the same topic in another document "
@@ -178,3 +178,19 @@ def test_normal_answer_is_not_blocked() -> None:
     result = llm_answer("Deposit?", [hit()], FixedProvider("It is RM 1,000 [1]."))
     assert not result.leaked
     assert not result.rejected
+
+
+def test_minutes_not_about_the_question_not_added() -> None:
+    # Run 10, Q33: a permit question got a Check line from the Sunday resolution.
+    provider = FixedProvider("Apply 5 working days before [1].")
+    question = "How many working days before renovation must I apply for a permit?"
+    result = llm_answer(question, [hit(), AGM], provider)
+    assert "Check:" not in result.text
+    assert result.sources_added == 0
+
+
+def test_public_holiday_question_matches_minutes() -> None:
+    provider = FixedProvider("10.00 am to 4.00 pm [1].")
+    question = "Can I do renovation works on a public holiday at Residensi Meranti?"
+    result = llm_answer(question, [hit(), AGM], provider)
+    assert result.sources_added == 1
