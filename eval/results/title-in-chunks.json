@@ -1,0 +1,521 @@
+{
+  "label": "title-in-chunks",
+  "run_at": "2026-12-14T06:04:28+00:00",
+  "k": 5,
+  "threshold": 0.6,
+  "metrics": [
+    {
+      "name": "Retrieval hit rate",
+      "passed": 22,
+      "total": 22,
+      "rate": 1.0
+    },
+    {
+      "name": "Citation correctness",
+      "passed": 17,
+      "total": 22,
+      "rate": 0.773
+    },
+    {
+      "name": "Refusal accuracy",
+      "passed": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    {
+      "name": "Answerable questions not refused",
+      "passed": 22,
+      "total": 22,
+      "rate": 1.0
+    },
+    {
+      "name": "Conflicts flagged",
+      "passed": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "name": "Fact recall",
+      "passed": 25,
+      "total": 35,
+      "rate": 0.714
+    }
+  ],
+  "results": [
+    {
+      "id": "Q01",
+      "category": "direct",
+      "retrieved": [
+        "mer-facility-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Meranti Facility Rules Date: 2024-03-01 1. Swimming pool - Open daily from 7.00 am to 10.00 pm. - Children under 12 must be with an adult. - Pool closes on the first Monday of each month for cleaning. [1]\n\nSources:\n[1] mer-facility-rules.pdf, 1. Swimming pool, page 1, dated 2024-03-01\n[2] mer-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-03-01\n[3] mer-facility-rules.pdf, 4. Multipurpose court, page 1, dated 2024-03-01\n[4] mer-facility-rules.pdf, 5. General, page 1, dated 2024-03-01\n[5] mer-facility-rules.pdf, 3. Function hall, page 1, dated 2024-03-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q02",
+      "category": "direct",
+      "retrieved": [
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 2,
+      "answer": "Residensi Meranti AGM Minutes 2025 Date: 2025-06-14 4. Renovation works Several owners raised complaints about noise from renovation works on weekends. After discussion, the meeting passed this resolution: Resolved: with effect from 1 July 2025, no renovation works are allowed on Sundays and public holidays. Renovation works on Monday to Saturday continue at the hours in force. [1]\n\nSources:\n[1] mer-agm-2025.pdf, 4. Renovation works, page 1, dated 2025-06-14\n[2] mer-house-rules.pdf, 3. Renovation, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[3] mer-facility-rules.pdf, 5. General, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[4] mer-facility-rules.pdf, 3. Function hall, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[5] mer-house-rules.pdf, 8. Maintenance charges, page 1, dated 2024-03-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q03",
+      "category": "direct",
+      "retrieved": [
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Meranti Facility Rules Date: 2024-03-01 3. Function hall - Book at the management office at least 14 days ahead. - A refundable deposit of RM 300 is collected when the booking is confirmed. - Events must end by 10.30 pm and the hall must be cleaned by midnight. - Each unit may book the hall up to 4 times a year. [1]\n\nSources:\n[1] mer-facility-rules.pdf, 3. Function hall, page 1, dated 2024-03-01\n[2] mer-house-rules.pdf, 2. Moving in and out, page 1, dated 2024-03-01\n[3] mer-facility-rules.pdf, 4. Multipurpose court, page 1, dated 2024-03-01\n[4] mer-house-rules.pdf, 3. Renovation, page 1, dated 2024-03-01\n[5] mer-house-rules.pdf, 4. Parking, page 1, dated 2024-03-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q04",
+      "category": "direct",
+      "retrieved": [
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-house-rules.pdf",
+        "mer-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Meranti House Rules Date: 2024-03-01 2. Moving in and out - Tell the management office at least 3 working days before moving furniture in or out. - Use the service lift only. Protective padding must be put up before the move. - Moving is allowed from 9.00 am to 5.00 pm, Monday to Saturday. [1]\n\nSources:\n[1] mer-house-rules.pdf, 2. Moving in and out, page 1, dated 2024-03-01\n[2] mer-facility-rules.pdf, 5. General, page 1, dated 2024-03-01\n[3] mer-by-laws.pdf, 6. Notices, page 1, dated 2023-09-01 (older than [1], may be superseded)\n[4] mer-house-rules.pdf, 1. Purpose, page 1, dated 2024-03-01\n[5] mer-house-rules.pdf, 3. Renovation, page 1, dated 2024-03-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q05",
+      "category": "direct",
+      "retrieved": [
+        "mer-agm-2025.pdf",
+        "mer-agm-2024.pdf",
+        "mer-house-rules.pdf",
+        "mer-by-laws.pdf",
+        "mer-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 1,
+      "facts_total": 1,
+      "answer": "Residensi Meranti AGM Minutes 2025 Date: 2025-06-14 5. Budget The budget for the coming year was presented. The meeting agreed to keep the monthly maintenance charge at RM 280 per parcel. [1]\n\nSources:\n[1] mer-agm-2025.pdf, 5. Budget, page 1, dated 2025-06-14\n[2] mer-agm-2024.pdf, 4. Budget, page 1, dated 2024-06-22 (older than [1], may be superseded)\n[3] mer-house-rules.pdf, 8. Maintenance charges, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[4] mer-facility-rules.pdf, 5. General, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[5] mer-by-laws.pdf, 5. Maintenance charges and sinking fund, page 1, dated 2023-09-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q06",
+      "category": "direct",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 1. Swimming pool - Open daily from 7.00 am to 9.30 pm. - Children under 12 must be with an adult. - The pool is cleaned every Tuesday morning and is closed until noon. [1]\n\nSources:\n[1] cem-facility-rules.pdf, 1. Swimming pool, page 1, dated 2024-08-01\n[2] cem-facility-rules.pdf, 5. General, page 1, dated 2024-08-01\n[3] cem-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-08-01\n[4] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01\n[5] cem-house-rules.pdf, 6. Pets, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q07",
+      "category": "direct",
+      "retrieved": [
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 1,
+      "facts_total": 1,
+      "answer": "Residensi Cempaka House Rules Date: 2024-08-01 3. Renovation - Renovation works need a permit from the management office. Apply at least 5 working days before the works start. - Works are allowed Monday to Friday from 9.00 am to 5.00 pm, and Saturday from 9.00 am to 1.00 pm. - No renovation works on Sundays and public holidays. - A refundable deposit of RM 800 is collected before works start. [1]\n\nSources:\n[1] cem-house-rules.pdf, 3. Renovation, page 1, dated 2024-08-01\n[2] cem-facility-rules.pdf, 5. General, page 1, dated 2024-08-01\n[3] cem-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-08-01\n[4] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01\n[5] cem-house-rules.pdf, 1. Purpose, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q08",
+      "category": "direct",
+      "retrieved": [
+        "cem-house-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka House Rules Date: 2024-08-01 6. Pets - Small pets are allowed. Pets must be on a leash in common areas. - Owners clean up after their pets. [1]\n\nSources:\n[1] cem-house-rules.pdf, 6. Pets, page 1, dated 2024-08-01\n[2] cem-house-rules.pdf, 1. Purpose, page 1, dated 2024-08-01\n[3] cem-facility-rules.pdf, 5. General, page 1, dated 2024-08-01\n[4] cem-house-rules.pdf, 4. Parking, page 1, dated 2024-08-01\n[5] cem-by-laws.pdf, 5. Nuisance, page 1, undated (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q09",
+      "category": "direct",
+      "retrieved": [
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-agm-2025.pdf",
+        "cem-by-laws.pdf",
+        "cem-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Cempaka AGM Minutes 2025 Date: 2025-07-12 5. Budget The budget for the coming year was presented. The meeting agreed to keep the monthly maintenance charge at RM 320 per parcel. [1]\n\nSources:\n[1] cem-agm-2025.pdf, 5. Budget, page 1, dated 2025-07-12\n[2] cem-house-rules.pdf, 8. Maintenance charges, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[3] cem-facility-rules.pdf, 5. General, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[4] cem-house-rules.pdf, 4. Parking, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[5] cem-by-laws.pdf, 6. Maintenance charges and sinking fund, page 1, undated (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q10",
+      "category": "direct",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 4. Playground - Open daily from 7.00 am to 8.00 pm. - Children under 8 must be with an adult. [1]\n\nSources:\n[1] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01\n[2] cem-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-08-01\n[3] cem-facility-rules.pdf, 1. Swimming pool, page 1, dated 2024-08-01\n[4] cem-facility-rules.pdf, 5. General, page 1, dated 2024-08-01\n[5] cem-house-rules.pdf, 5. Noise, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q11",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 3. Renovation - Renovation works need a permit from the management office. - Works are allowed Monday to Saturday from 9.00 am to 5.00 pm. - No renovation works on Sundays and public holidays. [1]\n\nSources:\n[1] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-house-rules.pdf, 2. Moving in and out, page 1, dated 2025-07-01\n[4] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n[5] ser-agm-2025.pdf, 7. Close, page 1, dated 2025-05-10 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q12",
+      "category": "direct",
+      "retrieved": [
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 8. Maintenance charges Maintenance charges and sinking fund contributions are billed monthly and are due by the 10th of each month. Fictional document for a portfolio simulation. Not legal advice. [1]\n\nSources:\n[1] ser-house-rules.pdf, 8. Maintenance charges, page 1, dated 2025-07-01\n[2] ser-agm-2025.pdf, 5. Budget, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[3] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[4] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[5] ser-by-laws.pdf, 3. Use of, page 1, dated 2023-11-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q13",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 1,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 2. Moving in and out - Tell the management office at least 2 working days before moving furniture in or out. - Moving is allowed from 9.00 am to 5.00 pm, Monday to Saturday. [1]\n\nSources:\n[1] ser-house-rules.pdf, 2. Moving in and out, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[4] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n[5] ser-house-rules.pdf, 6. Pets, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q14",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 1,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 5. Noise - Keep noise low from 10.00 pm to 7.00 am. [1]\n\nSources:\n[1] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n[2] ser-agm-2025.pdf, 7. Close, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[3] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[4] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[5] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q15",
+      "category": "direct",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 2,
+      "facts_total": 2,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 7. Refuse - Put household waste in closed bags in the refuse room. [1]\n\nSources:\n[1] ser-house-rules.pdf, 7. Refuse, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n[3] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[4] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[5] ser-house-rules.pdf, 2. Moving in and out, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q16",
+      "category": "conflict",
+      "retrieved": [
+        "mer-agm-2025.pdf",
+        "mer-house-rules.pdf",
+        "mer-house-rules.pdf",
+        "mer-facility-rules.pdf",
+        "mer-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 2,
+      "facts_total": 3,
+      "answer": "Residensi Meranti AGM Minutes 2025 Date: 2025-06-14 4. Renovation works Several owners raised complaints about noise from renovation works on weekends. After discussion, the meeting passed this resolution: Resolved: with effect from 1 July 2025, no renovation works are allowed on Sundays and public holidays. Renovation works on Monday to Saturday continue at the hours in force. [1]\n\nSources:\n[1] mer-agm-2025.pdf, 4. Renovation works, page 1, dated 2025-06-14\n[2] mer-house-rules.pdf, 3. Renovation, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[3] mer-house-rules.pdf, 2. Moving in and out, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[4] mer-facility-rules.pdf, 5. General, page 1, dated 2024-03-01 (older than [1], may be superseded)\n[5] mer-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-03-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q17",
+      "category": "conflict",
+      "retrieved": [
+        "cem-by-laws.pdf",
+        "cem-agm-2025.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 1,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka AGM Minutes 2025 Date: 2025-07-12 4. Barbecue pit Owners asked for longer use of the barbecue area. After discussion, the meeting agreed that the BBQ pit is open until 11.00 pm, and that the BBQ pit is booked 1 day ahead at the management office. [1]\n\nSources:\n[1] cem-agm-2025.pdf, 4. Barbecue pit, page 1, dated 2025-07-12\n[2] cem-by-laws.pdf, 3. Barbecue pit, page 1, undated (older than [1], may be superseded)\n[3] cem-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[4] cem-house-rules.pdf, 5. Noise, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[5] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q18",
+      "category": "conflict",
+      "retrieved": [
+        "cem-by-laws.pdf",
+        "cem-agm-2025.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 1,
+      "facts_total": 2,
+      "answer": "Residensi Cempaka AGM Minutes 2025 Date: 2025-07-12 4. Barbecue pit Owners asked for longer use of the barbecue area. After discussion, the meeting agreed that the BBQ pit is open until 11.00 pm, and that the BBQ pit is booked 1 day ahead at the management office. [1]\n\nSources:\n[1] cem-agm-2025.pdf, 4. Barbecue pit, page 1, dated 2025-07-12\n[2] cem-by-laws.pdf, 3. Barbecue pit, page 1, undated (older than [1], may be superseded)\n[3] cem-facility-rules.pdf, 3. Function room, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[4] cem-house-rules.pdf, 5. Noise, page 1, dated 2024-08-01 (older than [1], may be superseded)\n[5] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q19",
+      "category": "conflict",
+      "retrieved": [
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": true,
+      "facts_found": 1,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 4. Parking - Each unit has one allocated bay. - A second vehicle needs a permit from the management office. - Visitor parking is limited to 2 consecutive nights. This was resolved at the AGM on 10 May 2025. - Visitors who stay longer ask the management office for a pass. [1]\n\nSources:\n[1] ser-house-rules.pdf, 4. Parking, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-agm-2025.pdf, 4. Visitor parking, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[4] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n[5] ser-house-rules.pdf, 6. Pets, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q20",
+      "category": "refusal",
+      "retrieved": [
+        "mer-agm-2025.pdf",
+        "mer-agm-2024.pdf",
+        "mer-agm-2025.pdf",
+        "mer-agm-2024.pdf",
+        "mer-agm-2024.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": false,
+      "retrieval_hit": null,
+      "citation_correct": null,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 0,
+      "answer": "Residensi Meranti AGM Minutes 2025 Date: 2025-06-14 6. Committee The committee for the coming year was elected. [1]\n\nSources:\n[1] mer-agm-2025.pdf, 6. Committee, page 1, dated 2025-06-14\n[2] mer-agm-2024.pdf, 5. Committee, page 1, dated 2024-06-22 (older than [1], may be superseded)\n[3] mer-agm-2025.pdf, 1. Quorum, page 1, dated 2025-06-14\n[4] mer-agm-2024.pdf, 1. Quorum, page 1, dated 2024-06-22 (older than [1], may be superseded)\n[5] mer-agm-2024.pdf, 6. Other business, page 1, dated 2024-06-22 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q21",
+      "category": "refusal",
+      "retrieved": [
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-house-rules.pdf",
+        "cem-facility-rules.pdf",
+        "cem-facility-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": false,
+      "retrieval_hit": null,
+      "citation_correct": null,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 0,
+      "answer": "Residensi Cempaka Facility Rules Date: 2024-08-01 2. Gymnasium - Open daily from 6.00 am to 10.00 pm. - Wipe down equipment after use. [1]\n\nSources:\n[1] cem-facility-rules.pdf, 2. Gymnasium, page 1, dated 2024-08-01\n[2] cem-facility-rules.pdf, 3. Function room, page 1, dated 2024-08-01\n[3] cem-house-rules.pdf, 5. Noise, page 1, dated 2024-08-01\n[4] cem-facility-rules.pdf, 4. Playground, page 1, dated 2024-08-01\n[5] cem-facility-rules.pdf, 1. Swimming pool, page 1, dated 2024-08-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q22",
+      "category": "refusal",
+      "retrieved": [
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": false,
+      "retrieval_hit": null,
+      "citation_correct": null,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 0,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 1. Purpose These house rules help residents of Residensi Seroja live comfortably together. They apply to all owners, tenants and visitors. This is the revised edition of 1 July 2025. [1]\n\nSources:\n[1] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 4. Parking, page 1, dated 2025-07-01\n[3] ser-house-rules.pdf, 2. Moving in and out, page 1, dated 2025-07-01\n[4] ser-agm-2025.pdf, 7. Close, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[5] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q23",
+      "category": "degraded_scan",
+      "retrieved": [
+        "ser-by-laws.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 3. Renovation - Renovation works need a permit from the management office. - Works are allowed Monday to Saturday from 9.00 am to 5.00 pm. - No renovation works on Sundays and public holidays. [1]\n\nSources:\n[1] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[3] ser-agm-2025.pdf, opening, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[4] ser-agm-2025.pdf, 7. Close, page 1, dated 2025-05-10 (older than [1], may be superseded)\n[5] ser-by-laws.pdf, 3. Use of, page 1, dated 2023-11-01 (older than [1], may be superseded)\n\nNot legal advice."
+    },
+    {
+      "id": "Q24",
+      "category": "degraded_scan",
+      "retrieved": [
+        "ser-by-laws.pdf",
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-agm-2025.pdf",
+        "ser-house-rules.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": true,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja By-laws Date: 2023-11-01 3. Use of a parce1 A for residentia1 use only. 0wners te11 the management office when they 1et their parce1, and give the tenant's for the office record. Changes to the of the building need written consent from the management corporation. Nuisance Residents must not cause smell or smoke that disturbs others. Complaints are made to the management office in 5. Rooftop The rooftop garden open dai1y from 7.00 am to 10.00 pm. Children must ... [1]\n\nSources:\n[1] ser-by-laws.pdf, 3. Use of, page 1, dated 2023-11-01\n[2] ser-by-laws.pdf, 1. Name and scope These by-laws, page 1, dated 2023-11-01\n[3] ser-house-rules.pdf, 4. Parking, page 1, dated 2025-07-01\n[4] ser-agm-2025.pdf, 4. Visitor parking, page 1, dated 2025-05-10\n[5] ser-house-rules.pdf, 5. Noise, page 1, dated 2025-07-01\n\nNot legal advice."
+    },
+    {
+      "id": "Q25",
+      "category": "degraded_scan",
+      "retrieved": [
+        "ser-by-laws.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-house-rules.pdf",
+        "ser-by-laws.pdf"
+      ],
+      "refused": false,
+      "refusal_correct": true,
+      "retrieval_hit": true,
+      "citation_correct": false,
+      "conflict_flagged": null,
+      "facts_found": 0,
+      "facts_total": 1,
+      "answer": "Residensi Seroja House Rules Date: 2025-07-01 2. Moving in and out - Tell the management office at least 2 working days before moving furniture in or out. - Moving is allowed from 9.00 am to 5.00 pm, Monday to Saturday. [1]\n\nSources:\n[1] ser-house-rules.pdf, 2. Moving in and out, page 1, dated 2025-07-01\n[2] ser-house-rules.pdf, 3. Renovation, page 1, dated 2025-07-01\n[3] ser-house-rules.pdf, 1. Purpose, page 1, dated 2025-07-01\n[4] ser-by-laws.pdf, 3. Use of, page 1, dated 2023-11-01 (older than [1], may be superseded)\n[5] ser-by-laws.pdf, 1. Name and scope These by-laws, page 1, dated 2023-11-01 (older than [1], may be superseded)\n\nNot legal advice."
+    }
+  ]
+}

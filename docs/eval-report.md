@@ -94,10 +94,62 @@ The threshold was chosen from a few questions tried by hand (see
 - Q19 failed because source [1] was "1. Purpose" of the house rules, not
   the parking section, not because the conflict logic was wrong.
 
+## Run 2: title folded into each chunk
+
+Run on 14 Dec 2026 with the same questions and settings. One change in
+`rag/chunk.py`: the title and date are no longer a chunk of their own.
+Every chunk starts with them instead, for example
+`Residensi Meranti Facility Rules Date: 2024-03-01 1. Swimming pool ...`.
+The AGM minutes keep their opening chunk, because it has real text about
+the meeting. The index went from 90 chunks to 82.
+
+### Before and after
+
+| Metric | Baseline | Title in chunks | Target |
+|---|---|---|---|
+| Retrieval hit rate | 21/22 (0.95) | 22/22 (1.00) | 0.85 |
+| Citation correctness | 4/22 (0.18) | 17/22 (0.77) | 0.90 |
+| Refusal accuracy | 0/3 | 0/3 | 0.90 |
+| Answerable questions not refused | 22/22 | 22/22 | |
+| Conflicts flagged | 3/4 | 4/4 | All |
+| Fact recall | 6/35 (0.17) | 25/35 (0.71) | |
+
+Citation correctness went from 0.18 to 0.77 and fact recall from 0.17 to
+0.71. Retrieval now finds the expected document for every answerable
+question, including Q05, which the title chunks had pushed out. Q19, the
+visitor parking conflict, now leads with the parking section and passes.
+
+### What still fails
+
+**Retrieval is no longer the problem.** In every remaining failure the
+right passage is in the top 5. The problem is which passage leads the
+answer, and whether to answer at all.
+
+1. **The newer document leads even when it does not hold the fact asked
+   for (Q02, Q09, Q12).** When two chunks on the same topic score close
+   together, the answer puts the newer one first. That is right for a rule
+   the AGM changed, and wrong when the two documents cover different facts
+   on the same topic. Q02 asks for the renovation deposit, which is only in
+   the house rules, but the answer led with the newer AGM item on
+   renovation hours. Q09 and Q12 mix up the house rules section on
+   maintenance charges with the AGM budget item.
+2. **Refusals still never fire (Q20, Q21, Q22).** With the title chunks
+   gone, the top chunk for an unanswerable question is now on the right
+   topic but does not contain the answer. Q20 asks who the committee
+   chairperson is, and the top chunk is the AGM item "6. Committee", which
+   says only that a committee was elected. A similarity threshold cannot
+   tell "on topic" from "answers the question".
+3. **The scanned by-laws still lose to clean documents (Q23, Q25).** The
+   bad text layer in `ser-by-laws.pdf` (for example `parce1`, `app1y`)
+   lowers its scores, so the clean house rules lead. Q24 now passes.
+
+Failures 1 and 2 need something that reads the passages, not a better
+ranking. That is what the LLM answer step does: it answers only from the
+retrieved passages and says when they do not contain the answer.
+
 ## Next change
 
-One change, then re-run: stop indexing the title as its own chunk, and put
-the document title at the start of every section chunk instead. Each chunk
-then carries its building and document, and no chunk is title only.
-Expected effect: citation correctness and refusal accuracy go up, and the
-retrieval hit rate stays the same or improves.
+Add the LLM answer step, with the mock provider as the default and a check
+that every citation points to a retrieved passage. Then re-run and record
+retrieval failures and answer failures separately. Failure 3 is a separate
+item: extraction quality per document in the data-quality report.

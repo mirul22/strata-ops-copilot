@@ -47,12 +47,26 @@ def split_sections(pages: list[Page]) -> list[tuple[str, list[Word]]]:
     return sections
 
 
+def split_header(pages: list[Page]) -> tuple[str, list[Page]]:
+    """Take the title and date lines off the first page."""
+    if not pages:
+        return "", pages
+    lines = pages[0].text.splitlines()
+    header_lines = lines[:2] if len(lines) > 1 and lines[1].startswith("Date:") else []
+    rest = Page(pages[0].number, "\n".join(lines[len(header_lines) :]))
+    return " ".join(header_lines), [rest, *pages[1:]]
+
+
 def chunk_document(meta: DocMeta, pages: list[Page]) -> list[Chunk]:
+    # A title-only chunk matched every question that named the building and
+    # led most answers in the baseline eval. Each chunk carries the title
+    # instead, so it keeps its building and document without a chunk of its own.
+    header, pages = split_header(pages)
     chunks: list[Chunk] = []
     for section, words in split_sections(pages):
         for window in split_windows(words):
             if not window:
                 continue
-            text = " ".join(word for word, _ in window)
+            text = " ".join([header, *(word for word, _ in window)]).strip()
             chunks.append(Chunk(meta, len(chunks), section, window[0][1], text))
     return chunks

@@ -11,7 +11,7 @@ from rag.chunk import (
     split_sections,
     split_windows,
 )
-from rag.extract import Page, doc_meta, read_pages
+from rag.extract import DocMeta, Page, doc_meta, read_pages
 
 
 @pytest.fixture(scope="module")
@@ -82,6 +82,28 @@ def test_windows_overlap() -> None:
     for current, following in zip(windows, windows[1:], strict=False):
         assert current[-OVERLAP_WORDS:] == following[:OVERLAP_WORDS]
     assert windows[-1][-1] == words[-1]
+
+
+def test_no_title_only_chunks(docs_dir: Path) -> None:
+    chunks = chunks_of(docs_dir, "mer-facility-rules.pdf")
+    assert chunks[0].section == "1. Swimming pool"
+    assert all(
+        c.text.startswith("Residensi Meranti Facility Rules Date: 2024-03-01 ")
+        for c in chunks
+    )
+
+
+def test_agm_preamble_kept_as_opening(docs_dir: Path) -> None:
+    opening = chunks_of(docs_dir, "mer-agm-2025.pdf")[0]
+    assert opening.section == ""
+    assert "Minutes of the annual general meeting" in opening.text
+    assert opening.text.count("Residensi Meranti AGM Minutes 2025") == 1
+
+
+def test_document_without_date_line_has_no_header() -> None:
+    meta = DocMeta("mer-by-laws.pdf", "MER", "by_laws", "")
+    chunks = chunk_document(meta, [Page(1, "Some text\nmore text")])
+    assert [c.text for c in chunks] == ["Some text more text"]
 
 
 def test_no_text_lost(docs_dir: Path) -> None:
