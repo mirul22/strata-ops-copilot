@@ -4,6 +4,7 @@ from pathlib import Path
 from ingest.contractors import ingest_contractors
 from ingest.csv_io import write_rows
 from ingest.ledger import ingest_ledger
+from ingest.messages import ingest_messages, resident_links, write_messages
 from ingest.models import (
     ContractorEntry,
     LedgerEntry,
@@ -37,6 +38,9 @@ def main(src_dir: Path = SRC_DIR, out_dir: Path = OUT_DIR) -> None:
     tickets = ingest_tickets(
         src_dir / "tickets.csv", known, {c.contractor_id for c in contractors.clean}
     )
+    messages = ingest_messages(
+        src_dir / "messages.jsonl", known, resident_links(residents.clean)
+    )
 
     write_rows(out_dir / "units.csv", UnitRow, units.clean)
     write_rows(out_dir / "residents.csv", ResidentEntry, residents.clean)
@@ -45,9 +49,10 @@ def main(src_dir: Path = SRC_DIR, out_dir: Path = OUT_DIR) -> None:
     )
     write_rows(out_dir / "contractors.csv", ContractorEntry, contractors.clean)
     write_rows(out_dir / "tickets.csv", TicketEntry, tickets.clean)
+    write_messages(out_dir / "messages.jsonl", messages.clean)
     quarantine = units.quarantine + residents.quarantine
     quarantine += [q for r in ledgers for q in r.quarantine]
-    quarantine += contractors.quarantine + tickets.quarantine
+    quarantine += contractors.quarantine + tickets.quarantine + messages.quarantine
     write_rows(out_dir / "quarantine.csv", QuarantineRow, quarantine)
     write_report(
         out_dir,
@@ -57,6 +62,7 @@ def main(src_dir: Path = SRC_DIR, out_dir: Path = OUT_DIR) -> None:
             *(r.stats for r in ledgers),
             contractors.stats,
             tickets.stats,
+            messages.stats,
         ],
     )
 

@@ -45,6 +45,18 @@ def to_markdown(report: DataQualityReport) -> str:
     ]
     for s in report.sources:
         lines += [f"| {s.source} | {f} | {n} |" for f, n in sorted(s.flags.items())]
+    lines += [
+        "",
+        "## Personal data masked before saving",
+        "",
+        "| Source | IC numbers | Phone numbers |",
+        "|---|---|---|",
+    ]
+    lines += [
+        f"| {s.source} | {s.ic_redacted} | {s.phones_redacted} |"
+        for s in report.sources
+        if s.ic_redacted or s.phones_redacted
+    ]
     lines += ["", "## Residents linked to more than one building", ""]
     for s in report.sources:
         lines += [f"- {rid}" for rid in s.multi_building_residents]

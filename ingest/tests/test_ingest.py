@@ -9,9 +9,11 @@ import pytest
 from ingest.__main__ import main as ingest
 from ingest.contractors import name_key
 from ingest.ledger import ingest_ledger
+from ingest.messages import check_row as check_message
 from ingest.tests.conftest import Run
 from ingest.tickets import ingest_tickets
 from ingest.units import normalise_unit_label, parse_date
+from rag.redact import IC, PHONE
 
 SHORT_DATE = re.compile(r"\d{2}-[A-Z][a-z]{2}-\d{2}")
 INPUT_FILES = (
@@ -22,6 +24,7 @@ INPUT_FILES = (
     "ledger_SER.csv",
     "contractors.csv",
     "tickets.csv",
+    "messages.jsonl",
 )
 
 
@@ -104,6 +107,8 @@ def test_no_unplanted_row_is_quarantined(run: Run) -> None:
 
 def test_no_row_is_lost(run: Run) -> None:
     for source in INPUT_FILES:
+        if source.endswith(".jsonl"):
+            continue
         received = len(run.data(source))
         quarantined = sum(r["source"] == source for r in run.out("quarantine.csv"))
         if source.startswith("ledger"):
@@ -153,6 +158,7 @@ def test_ingest_never_reads_answer_keys(run: Run, tmp_path: Path) -> None:
         "residents.csv",
         "contractors.csv",
         "tickets.csv",
+        "messages.jsonl",
     ):
         assert (tmp_path / "out" / name).read_bytes() == (
             run.out_dir / name
@@ -266,3 +272,67 @@ def test_contractor_name_key_ignores_case_and_suffix() -> None:
     assert name_key("PAIP CEKAP PLUMBING SDN. BHD.") == name_key(
         "Paip Cekap Plumbing Sdn Bhd"
     )
+
+
+def messages(path: Path) -> list[dict[str, object]]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def test_si11_every_planted_number_is_masked(run: Run) -> None:
+    raw = {m["message_id"]: m for m in messages(run.data_dir / "messages.jsonl")}
+    out = {m["message_id"]: m for m in messages(run.out_dir / "messages.jsonl")}
+    planted = [
+        r for r in run.data("answer_key_messages.csv") if r["issue_id"] == "SI-11"
+    ]
+    assert len(planted) == 12
+    for key in planted:
+        marker = "[IC]" if key["detail"].startswith("ic") else "[PHONE]"
+        assert marker in str(out[key["message_id"]]["body"])
+    assert len(out) == len(raw)
+
+
+def test_si11_report_counts_match_answer_key(run: Run) -> None:
+    report = json.loads((run.out_dir / "data_quality.json").read_text(encoding="utf-8"))
+    stats = next(s for s in report["sources"] if s["source"] == "messages.jsonl")
+    details = [
+        r["detail"]
+        for r in run.data("answer_key_messages.csv")
+        if r["issue_id"] == "SI-11"
+    ]
+    assert stats["ic_redacted"] == sum(d.startswith("ic") for d in details)
+    assert stats["phones_redacted"] == sum(d.startswith("phone") for d in details)
+
+
+def test_no_raw_ic_or_phone_in_any_output(run: Run) -> None:
+    found = [
+        match
+        for m in messages(run.data_dir / "messages.jsonl")
+        for match in IC.findall(str(m["body"])) + PHONE.findall(str(m["body"]))
+    ]
+    assert found
+    for path in run.out_dir.iterdir():
+        # The resident register and contractor list hold these numbers by
+        # design. Every file built from free text must not.
+        if path.name in {"residents.csv", "contractors.csv"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert not any(value in text for value in found), path.name
+
+
+def test_message_from_resident_of_another_unit_is_quarantined() -> None:
+    row: dict[str, object] = {
+        "message_id": "M99",
+        "channel": "email",
+        "sent_at": "2026-10-01T09:00:00",
+        "sender_role": "resident",
+        "resident_id": "R0001",
+        "building": "MER",
+        "unit_id": "A-01-02",
+        "subject": "",
+        "body": "IC 850214-10-5523",
+    }
+    known = {("MER", "A-01-01"), ("MER", "A-01-02")}
+    entry, reasons = check_message(row, known, {("R0001", "MER", "A-01-01")})
+    assert entry is None
+    assert reasons == ["resident not linked to unit"]

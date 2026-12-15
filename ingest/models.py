@@ -110,6 +110,25 @@ class TicketEntry(BaseModel):
     contractor_id: str
 
 
+class MessageInput(BaseModel):
+    message_id: str
+    channel: Literal["email", "whatsapp"]
+    sent_at: dt.datetime
+    sender_role: Literal["resident", "manager"]
+    resident_id: str | None
+    building: str
+    unit_id: str
+    subject: str
+    body: str
+
+
+class MessageEntry(MessageInput):
+    """Subject and body hold the redacted text only."""
+
+    ic_redacted: int = 0
+    phones_redacted: int = 0
+
+
 class QuarantineRow(BaseModel):
     source: str
     row_id: str
@@ -145,6 +164,8 @@ class SourceStats(BaseModel):
     multi_building_residents: list[str] = []
     reasons: dict[str, int] = {}
     flags: dict[str, int] = {}
+    ic_redacted: int = 0
+    phones_redacted: int = 0
 
 
 @dataclass
