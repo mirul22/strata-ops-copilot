@@ -37,6 +37,7 @@ def run(k: int, provider: Provider | None) -> list[Result]:
                     rejected=generated.rejected,
                     leaked=generated.leaked,
                     sources_added=generated.sources_added,
+                    order_corrected=generated.order_corrected,
                     input_tokens=generated.completion.input_tokens,
                     output_tokens=generated.completion.output_tokens,
                     latency_ms=generated.completion.latency_ms,

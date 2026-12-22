@@ -785,9 +785,85 @@ The rule was set in [plan.md](plan.md) before the run:
 gpt-6-luna meets every rule. **Decision, 22 Dec 2026: switch.** It is now the
 default in `.env.example`.
 
+## Guard for undated conflicts
+
+Added on 22 Dec 2026 in `rag/llm_answer.py`. When an answer cites AGM minutes and an undated document on the same topic,
+and presents them as a conflict, the code:
+
+1. removes sentences that call one document newer, and the conclusions drawn
+   from them
+2. adds one line saying which document has no date, that the order is unknown,
+   and to confirm with the management corporation
+
+A sentence is kept when it holds a figure given nowhere else, because losing a
+rule is worse than a claim the added line then corrects.
+
+The "left open" check is stricter too. It now fails an answer that says the order
+is unknown but still calls one document newer. Without that, the added line would
+make every answer pass.
+
+### Tried on saved answers
+
+No model was called. The guard was applied to the 309 saved LLM answers from runs
+3 to 12 that show sources:
+
+| | Answers |
+|---|---|
+| Changed by the guard | 24, all of them Q17, Q18 or Q27 |
+| Of those, now leave the order open | 22 |
+| Still name a newer document, with the order line under the claim | 2 |
+| Lost an expected fact | 0 |
+
+The three gpt-6.3-astra answers already said the order was unknown and were left
+alone. The three gpt-6-luna answers from run 12 all pass.
+
+The guard looks for words such as "newer", "overrides" and "replaces". A model
+that hints at the order in other words, such as "previously", gets the order line
+but keeps the hint.
+
+## Run 13: gpt-6-luna with the undated guard
+
+Run on 22 Dec 2026, 43 questions. The prompt, model and settings are those of
+run 12. Only the guard was added.
+
+`python -m eval.run --label llm-undated-guard --answer llm`
+
+| Metric | Run 12 | Run 13: with guard |
+|---|---|---|
+| Undated conflicts left open | 0/3 | 3/3 |
+| Citation correctness | 35/36 | 35/36 |
+| Refusal accuracy | 6/7 | 6/7 |
+| Conflicts flagged | 5/5 | 5/5 |
+| Forbidden phrases avoided | 8/8 | 8/8 |
+| Shared-topic answers with no false alarm | 3/3 | 3/3 |
+| Undated orders corrected by the code | not measured | 3/43 |
+| Fact recall | 45/50 (0.90) | 41/50 (0.82) |
+| Cost, 43 questions | about USD 0.004 | about USD 0.004 |
+| Median latency | 1.5 s | 1.6 s |
+
+**The guard did its job.** The model called the minutes newer, or showed a
+conflict without saying the order was unknown, in all three questions. The code
+corrected all three and touched no other answer.
+
+**The guard did not cause the drop in fact recall.** Every answer whose
+fact count changed was read by hand:
+
+| Question | Facts | Why |
+|---|---|---|
+| Q17 | 2 to 0 | Both closing times are there, written "11:00 pm" where the scorer expects "11.00 pm" |
+| Q23 | 1 to 0 | The same: "7:00 am to 10:00 pm" |
+| Q11 | 1 to 2 | The same, the other way round |
+| Q01 | 2 to 1 | The model left out the monthly cleaning day, which was not asked for |
+| Q08 | 2 to 1 | The model left out the leash rule, which staff would want |
+
+Counting "11:00" and "11.00" as the same, run 12 has 46 facts and run 13 has 44.
+The other two are answers the model chose to keep shorter. The guard did not run
+on either.
+
+Q42 and Q43 still fail, as in run 12.
+
 ## Next change
 
-- Undated conflicts: when the cited sources include AGM minutes and an undated
-  document on the same topic, have the code say the order is unknown.
+- Scorer: count "11:00 pm" and "11.00 pm" as the same fact.
 - Scanned documents: record extraction quality per document in the
   data-quality report.

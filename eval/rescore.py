@@ -20,6 +20,7 @@ MEASURED = (
     "rejected",
     "leaked",
     "sources_added",
+    "order_corrected",
     "input_tokens",
     "output_tokens",
     "latency_ms",

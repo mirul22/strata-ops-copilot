@@ -22,15 +22,20 @@ is planned.
   (`rag/`)
 - [x] Code guards on LLM answers: citation check, prompt-leak check, conflict
   check (`rag/llm_answer.py`)
-- [x] 43 eval questions and 12 recorded runs ([eval-report.md](eval-report.md))
+- [x] 43 eval questions and 13 recorded runs ([eval-report.md](eval-report.md))
 
 Open from earlier work:
 
 - [ ] Extraction quality per document in the data-quality report, for the
-  badly scanned Seroja by-laws (SI-08). Not in any slice yet, see question 6.
+  badly scanned Seroja by-laws (SI-08). Not in any slice yet, see question 4.
 - [x] Save the section of each retrieved passage in the eval results (slice A).
-- [ ] Code guard for undated conflicts, so the answer says the order is unknown.
-  Found in slice A. Not in any slice yet, see question 1.
+- [x] Code guard for undated conflicts, so the answer says the order is unknown
+  (`rag/llm_answer.py`). Tried on 309 saved answers: it changed 24, all three
+  gpt-6-luna mistakes among them, and lost no fact.
+- [x] One paid run with the guard (run 13): undated conflicts left open went from
+  0/3 to 3/3, and nothing else got worse because of it.
+- [ ] Scorer: count "11:00 pm" and "11.00 pm" as the same fact. Planned with the
+  scorer change in slice A2, step 1.
 
 ## Rules for every slice
 
@@ -168,10 +173,14 @@ model may have made it up.
 
 ### Step 4: answers
 
+- [ ] The prompt asks for an answer in the language of the question, with rules
+  quoted in English, and a fixed Malay refusal sentence. The code accepts both
+  refusals
 - [ ] One paid run of the 12 questions with the chosen search, with an OK first.
   Read every answer by hand
 
-Four checks in the code only understand English, so good search alone may not be
+The guard for undated conflicts also looks for English words. Four more checks in
+the code only understand English, so good search alone may not be
 enough:
 
 - **The conflict check** compares English words. Tried on 22 Dec 2026: "Can I
@@ -335,7 +344,7 @@ and the report says how many.
   call. It costs a little and changes nothing.
 - The word list for waivers can be worded around. The real protection is that
   nothing in the system can change a fee, and the manager reads every draft.
-- Resident names are not redacted, only IC and phone numbers. See question 4.
+- Resident names are not redacted, only IC and phone numbers. See question 2.
 - An approval queue is the wrong tool for an emergency such as message M16, a
   lift stuck with people inside. The draft is marked high priority and listed
   first, but the office must still phone.
@@ -482,26 +491,22 @@ before any of it goes into `rag/`.
 
 ## Open questions
 
-Questions 1 and 2 matter now. The rest can wait for their slice.
-
-1. **When to add the code guard for undated conflicts?** The model still says the
-   AGM minutes are newer than by-laws with no date, 0 of 3 right. Recommended:
-   as a small step before slice A2. It works on the cited documents, not on the
-   language of the question, and costs one paid run of about USD 0.004.
-2. **Which language should a Malay question be answered in?** The prompt does not
-   say, so the model decides. Recommended: Malay, with rules quoted in English
-   as written, and a fixed Malay refusal sentence next to the English one.
-3. **Can a draft be made again after a rejection?** Recommended: not in slice B.
-4. **May resident names go to the model?** The rules cover IC and phone numbers
+1. **Can a draft be made again after a rejection?** Recommended: not in slice B.
+2. **May resident names go to the model?** The rules cover IC and phone numbers
    only, and many messages are signed. Recommended: allow it for synthetic data
    and list it as a limit.
-5. **PyYAML for `scenarios.yaml`?** It would be a new direct dependency, plus
+3. **PyYAML for `scenarios.yaml`?** It would be a new direct dependency, plus
    its type stubs. JSONL, as used for the questions, needs nothing new.
    Recommended: JSONL.
-6. **When to do extraction quality for the scanned by-laws?** Recommended: a
+4. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
 
-Settled: the "left open" metric was agreed and built in slice A.
+Settled on 22 Dec 2026:
+
+- The "left open" metric was added in slice A.
+- The guard for undated conflicts comes before slice A2.
+- Malay questions are answered in Malay, with rules quoted in English as written,
+  and a fixed Malay refusal sentence next to the English one.
 
 ## Dependencies checked
 

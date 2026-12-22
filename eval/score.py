@@ -10,6 +10,7 @@ SUPERSEDED = "may be superseded"
 ALARMS = ("Check:", "Conflict:")
 # The prompt asks the model to say the order is unknown when a side is undated.
 ORDER_UNKNOWN = re.compile(r"\border\b[^.]*\bunknown\b", re.IGNORECASE)
+PICKS_A_SIDE = re.compile(r"\b(newer|overrid|replac|supersed|therefore)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class Result:
     latency_ms: int = 0
     order_left_open: bool | None = None
     retrieved_sections: list[str] = field(default_factory=list)
+    order_corrected: bool = False
 
 
 def leads_with(text: str, file: str | None, section: str | None) -> bool:
@@ -53,6 +55,12 @@ def lead_citation_matches(question: Question, text: str) -> bool:
     return question.undated_file is not None and leads_with(
         text, question.undated_file, question.undated_section
     )
+
+
+def leaves_order_open(text: str) -> bool:
+    """Says the order is unknown, and does not also call one document newer."""
+    body = text.split("\nSources:\n")[0]
+    return bool(ORDER_UNKNOWN.search(body)) and not PICKS_A_SIDE.search(body)
 
 
 def cites_file(question: Question, text: str) -> bool:
@@ -102,9 +110,7 @@ def score_text(question: Question, files: list[str], text: str) -> Result:
         facts_found=facts_found,
         facts_total=len(question.expected_facts),
         answer=text,
-        order_left_open=(
-            bool(ORDER_UNKNOWN.search(text)) if question.undated_file else None
-        ),
+        order_left_open=leaves_order_open(text) if question.undated_file else None,
     )
 
 
@@ -151,6 +157,10 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
         count(
             "Answers given a same-topic source by the code",
             [r.sources_added > 0 for r in results],
+        ),
+        count(
+            "Undated orders corrected by the code",
+            [r.order_corrected for r in results],
         ),
         Metric(
             "Fact recall",

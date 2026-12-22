@@ -194,3 +194,107 @@ def test_public_holiday_question_matches_minutes() -> None:
     question = "Can I do renovation works on a public holiday at Residensi Meranti?"
     result = llm_answer(question, [hit(), AGM], provider)
     assert result.sources_added == 1
+
+
+BY_LAWS = hit(
+    "cem-by-laws.pdf",
+    "",
+    "3. Barbecue pit",
+    0.8,
+    "The BBQ pit closes at 10.00 pm.",
+    "by_laws",
+)
+CEM_AGM = hit(
+    "cem-agm-2025.pdf",
+    "2025-07-12",
+    "4. Barbecue pit",
+    0.8,
+    "The BBQ pit is open until 11.00 pm.",
+    "agm_minutes",
+)
+ORDER_LINE = (
+    "Conflict: [2] has no date, so the order of [1] and [2] is unknown. Confirm "
+    "with the management corporation which one applies."
+)
+
+
+def undated_answer(text: str) -> list[str]:
+    """Passages are sent newest first: [1] AGM minutes, [2] by-laws."""
+    hits = [BY_LAWS, CEM_AGM]
+    return llm_answer("When does it close?", hits, FixedProvider(text)).text.split("\n")
+
+
+def test_claim_that_minutes_are_newer_is_replaced_when_other_side_undated() -> None:
+    # Run 12, Q17.
+    lines = undated_answer(
+        "The AGM minutes say “until 11.00 pm” [1]; the by-laws say 10.00 pm [2]. "
+        "Conflict: The 2025 AGM minutes [1] are newer and apply; the by-laws [2] "
+        "are undated."
+    )
+    assert lines[0] == (
+        "The AGM minutes say “until 11.00 pm” [1]; the by-laws say 10.00 pm [2]."
+    )
+    assert lines[1] == ORDER_LINE
+    assert "newer" not in "\n".join(lines)
+
+
+def test_order_line_names_the_undated_source_when_it_comes_first() -> None:
+    lines = undated_answer("10 pm [2]. 11 pm [1]. The minutes [1] override it.")
+    assert lines[0] == "10 pm [1]. 11 pm [2]."
+    assert lines[1].startswith("Conflict: [1] has no date, so the order of [1] and [2]")
+
+
+def test_claim_holding_the_only_mention_of_a_rule_is_kept() -> None:
+    # Run 7, Q18: dropping the sentence would lose the 1 day rule.
+    text = "Book 3 days ahead [2]. Conflict: the newer rule is 1 day ahead [1]."
+    lines = undated_answer(text)
+    assert "the newer rule is 1 day ahead" in lines[0]
+    assert lines[1].startswith("Conflict: [1] has no date")
+
+
+def test_claim_that_is_the_whole_answer_is_kept() -> None:
+    lines = undated_answer("The minutes [1] are newer than the by-laws [2].")
+    assert lines[0] == "The minutes [1] are newer than the by-laws [2]."
+    assert lines[1] == ORDER_LINE
+
+
+def test_answer_that_leaves_the_order_open_is_unchanged() -> None:
+    text = "11 pm [1], 10 pm [2]. Conflict: [2] is undated. The order is unknown."
+    lines = undated_answer(text)
+    assert lines[0] == text
+    assert ORDER_LINE not in lines
+
+
+def test_undated_sources_that_agree_get_no_order_line() -> None:
+    lines = undated_answer("Clean the pit after use [1][2].")
+    assert lines[:2] == ["Clean the pit after use [1][2].", ""]
+
+
+def test_newer_claim_between_dated_documents_is_kept() -> None:
+    text = "No Sundays [1]. Sunday 10 am [2]. Conflict: [1] is newer and applies."
+    result = llm_answer("Sunday?", [hit(), AGM], FixedProvider(text))
+    assert result.text.startswith(text)
+    assert not result.order_corrected
+
+
+def test_newer_claim_kept_when_undated_source_is_on_another_topic() -> None:
+    pets = hit("mer-by-laws.pdf", "", "5. Pets", 0.79, "No dogs.", "by_laws")
+    text = "No Sundays [1]. [1] is newer. No dogs [3]."
+    result = llm_answer("Sunday?", [hit(), AGM, pets], FixedProvider(text))
+    assert result.text.startswith("No Sundays [1]. [1] is newer. No dogs [2].")
+    assert not result.order_corrected
+
+
+def test_correction_is_recorded() -> None:
+    provider = FixedProvider("11 pm [1], 10 pm [2]. [1] is newer.")
+    assert llm_answer("q", [BY_LAWS, CEM_AGM], provider).order_corrected
+
+
+def test_conclusion_drawn_from_the_claim_is_dropped_too() -> None:
+    # Run 11, Q18.
+    lines = undated_answer(
+        "3 days ahead [2]. 1 day ahead [1].\n\nConflict: [1] is newer and applies "
+        "over [2]. Therefore, the pit must be booked 1 day ahead."
+    )
+    assert lines[0] == "3 days ahead [1]. 1 day ahead [2]."
+    assert lines[1].startswith("Conflict: [1] has no date")

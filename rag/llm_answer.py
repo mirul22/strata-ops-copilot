@@ -26,6 +26,17 @@ SMALL_WORDS = {"a", "an", "and", "by", "for", "in", "of", "on", "the", "to"}
 # Six words in a row from the system prompt counts as a leak. Checked against
 # every answer from runs 3 to 9: only the leaked Q30 answer had such a run.
 LEAK_RUN = 6
+NEWER_CLAIM = re.compile(
+    r"\b(newer|newest|latest|more recent|overrid\w*|replac\w*|supersed\w*)\b",
+    re.IGNORECASE,
+)
+# A sentence that only draws a conclusion from such a claim.
+CONCLUSION = re.compile(r"(so|therefore|thus|hence)\b", re.IGNORECASE)
+ORDER_UNKNOWN = re.compile(r"\border\b[^.]*\bunknown\b", re.IGNORECASE)
+SENTENCE_END = re.compile(r"(?<=[.!?])[ \t]+")
+# Years and dates are left out: the source lines show them anyway.
+DATE = re.compile(r"\b\d{4}(?:-\d{2}-\d{2})?\b")
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 @dataclass(frozen=True)
@@ -35,6 +46,7 @@ class LlmAnswer:
     rejected: bool
     sources_added: int = 0
     leaked: bool = False
+    order_corrected: bool = False
 
 
 def build_prompt(question: str, hits: list[Hit]) -> str:
@@ -150,6 +162,64 @@ def sources(cited: list[Hit]) -> list[str]:
     ]
 
 
+def undated_pair(cited: list[Hit]) -> tuple[int, int] | None:
+    """Source numbers of AGM minutes and an undated document on one topic. The
+    second number is the undated one."""
+    for a, minutes in enumerate(cited, 1):
+        for b, other in enumerate(cited, 1):
+            if (
+                minutes.doc_type == AGM_MINUTES
+                and minutes.file != other.file
+                and not other.date
+                and topic_words(minutes.section) & topic_words(other.section)
+            ):
+                return a, b
+    return None
+
+
+def rule_numbers(text: str) -> set[str]:
+    return set(NUMBER.findall(DATE.sub("", CITATION.sub("", text))))
+
+
+def picks_a_side(sentence: str) -> bool:
+    return bool(NEWER_CLAIM.search(sentence) or CONCLUSION.match(sentence))
+
+
+def drop_newer_claims(text: str) -> str:
+    """Remove sentences that say which document is newer, unless one holds a
+    figure given nowhere else: losing a rule is worse than a claim the order
+    line then corrects."""
+    lines = [SENTENCE_END.split(line) for line in text.splitlines()]
+    sentences = [s for line in lines for s in line]
+    kept = " ".join(s for s in sentences if not picks_a_side(s))
+    if not kept.strip():
+        return text
+    known = rule_numbers(kept)
+    cleaned = [
+        " ".join(s for s in line if not picks_a_side(s) or rule_numbers(s) - known)
+        for line in lines
+    ]
+    return "\n".join(cleaned).strip()
+
+
+def leave_order_open(text: str, cited: list[Hit]) -> tuple[str, bool]:
+    """The prompt asks for this, but three small models named a newer document
+    in every eval run, even when one side had no date."""
+    pair = undated_pair(cited)
+    claims = bool(NEWER_CLAIM.search(text))
+    if not pair or not (claims or "Conflict:" in text):
+        return text, False
+    if ORDER_UNKNOWN.search(text) and not claims:
+        return text, False
+    first, second = sorted(pair)
+    line = (
+        f"Conflict: [{pair[1]}] has no date, so the order of [{first}] and "
+        f"[{second}] is unknown. Confirm with the management corporation which "
+        "one applies."
+    )
+    return f"{drop_newer_claims(text)}\n{line}", True
+
+
 def llm_answer(question: str, hits: list[Hit], provider: Provider) -> LlmAnswer:
     passed = order_by_recency(passing(hits))
     if not passed:
@@ -172,8 +242,15 @@ def llm_answer(question: str, hits: list[Hit], provider: Provider) -> LlmAnswer:
     # The model is asked to show conflicting documents but does not always do
     # it. Showing them is a guarantee staff rely on, so the code adds them.
     added = same_topic_uncited(question, cited, passed)
-    lines = [renumber(body, mapping)]
+    text, corrected = leave_order_open(renumber(body, mapping), cited)
+    lines = [text]
     if added:
         lines.append(check_line(len(cited) + 1, len(added)))
     lines += ["", "Sources:", *sources(cited + added), "", "Not legal advice."]
-    return LlmAnswer("\n".join(lines), completion, False, len(added))
+    return LlmAnswer(
+        "\n".join(lines),
+        completion,
+        rejected=False,
+        sources_added=len(added),
+        order_corrected=corrected,
+    )

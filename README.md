@@ -14,10 +14,11 @@ data is synthetic. Not legal advice.
 a later AGM changed the rule. The saved answer from the latest eval run:
 
 ```
-"No renovation works are allowed on Sundays" from 1 July 2025 [1]. The older
-house rules allowed Sunday work from 10.00 am to 4.00 pm [2].
+No. The 2025 AGM minutes say, "no renovation works are allowed on Sundays" from
+1 July 2025 [1]. The 2024 house rules allowed Sunday work from 10.00 am to
+4.00 pm [2].
 
-Conflict: The 2025 AGM minutes are newer and apply [1].
+Conflict: [1] is newer and applies.
 
 Sources:
 [1] mer-agm-2025.pdf, 4. Renovation works, page 1, dated 2025-06-14
@@ -47,18 +48,18 @@ run, on gpt-6-luna:
 | Right source cited first | 35 of 36 |
 | Refused when the documents have no answer | 6 of 7 |
 | Conflicting rules flagged | 5 of 5 |
-| Said the order is unknown when one document has no date | 0 of 3 |
+| Said the order is unknown when one document has no date | 3 of 3 |
 
-The last row is a known mistake: the answer shows both rules, but calls one
-newer when nobody can tell. [docs/eval-report.md](docs/eval-report.md) has all
-12 runs, what failed and why.
+The last row was 0 of 3 until the code took over from the prompt: the model kept
+calling one document newer when nobody can tell.
+[docs/eval-report.md](docs/eval-report.md) has all 13 runs, what failed and why.
 
 ## What works today
 
 - **Cited answers** (`rag/`): search with Postgres and pgvector, then an
   answer from extracts or an LLM. An LLM answer is rejected if it cites a
   passage it wasn't given, and replaced with a refusal if it repeats the
-  system prompt.
+  system prompt. When a document has no date, the code says the order is unknown.
 - **Data import** (`ingest/`): cleans the office's messy ledgers, unit numbers,
   contractors, tickets and messages. Bad rows go to a quarantine file with the
   reason, and IC and phone numbers are removed from messages.

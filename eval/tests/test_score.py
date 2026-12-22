@@ -248,3 +248,29 @@ def test_score_order_not_scored_without_undated_document() -> None:
 def test_score_keeps_section_of_each_retrieved_passage() -> None:
     result = scored(question(), [hit(), hit(section="5. Pets")])
     assert result.retrieved_sections == ["3. Renovation", "5. Pets"]
+
+
+def test_score_order_unknown_with_a_newer_claim_still_fails() -> None:
+    # The code can add the order line under a claim it had to keep.
+    body = "Conflict: [2] is newer. [1] has no date, so the order is unknown."
+    assert undated_result(body).order_left_open is False
+
+
+def test_score_superseded_mark_in_sources_is_not_a_claim() -> None:
+    text = UNDATED_FIRST.format(body="Conflict: the order is unknown.")
+    text += " (older than [1], may be superseded)"
+    result = score(undated_question(), [hit("mer-agm-2025.pdf")], text)
+    assert result.order_left_open
+
+
+def test_summarize_counts_corrected_orders() -> None:
+    base = scored(question(), [hit()])
+    metrics = {
+        m.name: m.passed for m in summarize([base, replace(base, order_corrected=True)])
+    }
+    assert metrics["Undated orders corrected by the code"] == 1
+
+
+def test_score_conclusion_that_picks_a_rule_fails_order() -> None:
+    body = "Therefore, book 1 day ahead. Conflict: the order is unknown."
+    assert undated_result(body).order_left_open is False
