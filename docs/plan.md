@@ -30,7 +30,7 @@ is planned.
 Open from earlier work:
 
 - [ ] Extraction quality per document in the data-quality report, for the
-  badly scanned Seroja by-laws (SI-08). Not in any slice yet, see question 4.
+  badly scanned Seroja by-laws (SI-08). Not in any slice yet, see question 3.
 - [x] Save the section of each retrieved passage in the eval results (slice A).
 - [x] Code guard for undated conflicts, so the answer says the order is unknown
   (`rag/llm_answer.py`). Tried on 309 saved answers: it changed 24, all three
@@ -353,23 +353,33 @@ approved check, the manager check), and each time at least one test failed.
 
 There is no command to run yet. That comes in B3.
 
-### B2. Drafting
+### B2. Drafting (done)
 
 | File | What it holds |
 |---|---|
 | `agent/models.py` | `TicketDecision`, the form the model fills in |
 | `agent/messages.py` | Reads one message from `ingest/out/messages.jsonl` |
-| `agent/draft.py` | Prompt, call, pydantic check, and a mock that works by keywords in English and Malay |
-| `rag/llm.py` | `complete` gains an optional JSON schema and an output token limit |
+| `agent/draft.py` | Prompt, call, pydantic check, and the word list for waivers and approvals |
+| `agent/mock.py` | A mock model that works by keywords in English and Malay |
+| `rag/llm.py` | `fill_form`: a reply in the shape of a form, with an output token limit and 30 seconds per call |
 
-- [ ] One retry when the draft is not valid, then stop with nothing saved
-- [ ] Messages sent by the office are skipped before any model call
-- [ ] The message is redacted again before the prompt, and the summary and
+- [x] One retry when the draft is not valid, then stop with nothing saved
+- [x] Messages sent by the office are skipped before any model call
+- [x] The message is redacted again before the prompt, and the summary and
   reason are redacted before they are saved
-- [ ] A summary that says a fee is waived or an approval was given is refused by
+- [x] A summary that says a fee is waived or an approval was given is refused by
   code, using a short English and Malay word list
-- [ ] Tests with a hostile model that returns a waiver, another unit, extra
+- [x] Tests with a hostile model that returns a waiver, another unit, extra
   fields, `"status": "approved"` or text that is not JSON
+- [x] The model gets the resident's own message, as JSON so the text cannot close its
+  own quotes, and not a translation. It writes the summary in English
+
+Result, 22 Dec 2026: 49 new tests pass. The mock drafts 9 tickets from the 25 resident
+messages, refuses the two fee waivers and the fake manager, and finds no fault in the
+other 13. That shows the steps work. It says nothing about how well a real model
+sorts messages, because the mock was written for these messages. Slice C measures
+that. The real `fill_form` call was tested with a fake reply only, never against
+OpenAI.
 
 ### B3. The graph and the commands
 
@@ -436,7 +446,11 @@ tests read from `.env`. Without it they are skipped and the report says how many
   call. It costs a little and changes nothing.
 - The word list for waivers can be worded around. The real protection is that
   nothing in the system can change a fee, and the manager reads every draft.
-- Resident names are not redacted, only IC and phone numbers. See question 2.
+- Resident names are not redacted, only IC and phone numbers, so names in signed
+  messages reach the model. The owner accepted this on 22 Dec 2026 because the data
+  is synthetic.
+- The word list can also refuse a real fault, for example "the approved contractor
+  left a leak". The refusal is logged, and slice C will show how often it happens.
 - An approval queue is the wrong tool for an emergency such as message M16, a
   lift stuck with people inside. The draft is marked high priority and listed
   first, but the office must still phone.
@@ -585,17 +599,16 @@ before any of it goes into `rag/`.
 ## Open questions
 
 1. **Can a draft be made again after a rejection?** Recommended: not in slice B.
-2. **May resident names go to the model?** The rules cover IC and phone numbers
-   only, and many messages are signed. Recommended: allow it for synthetic data
-   and list it as a limit.
-3. **PyYAML for `scenarios.yaml`?** It would be a new direct dependency, plus
+2. **PyYAML for `scenarios.yaml`?** It would be a new direct dependency, plus
    its type stubs. JSONL, as used for the questions, needs nothing new.
    Recommended: JSONL.
-4. **When to do extraction quality for the scanned by-laws?** Recommended: a
+3. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
 
 Settled on 22 Dec 2026:
 
+- Resident names may reach the model, because the data is synthetic. It is listed as
+  a limit.
 - The "left open" metric was added in slice A.
 - The guard for undated conflicts comes before slice A2.
 - Malay questions are answered in Malay, with rules quoted in English as written,

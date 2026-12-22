@@ -5,9 +5,11 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
+from pydantic import BaseModel
 
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 TIMEOUT_SECONDS = 60.0
+FORM_TIMEOUT_SECONDS = 30.0
 MOCK_WORDS = 40
 # Marks a message that holds only a question, with no passages.
 QUESTION_PREFIX = "Question to translate: "
@@ -53,6 +55,27 @@ class OpenAIProvider:
         self.model = model
 
     def complete(self, system: str, user: str) -> Completion:
+        return self.send(system, user, {}, TIMEOUT_SECONDS)
+
+    def fill_form(
+        self, system: str, user: str, form: type[BaseModel], max_output_tokens: int
+    ) -> Completion:
+        """The reply is JSON in the shape of `form`. It can still be cut off or empty,
+        so the caller must check it. The token limit includes hidden reasoning."""
+        schema = {
+            "name": form.__name__,
+            "strict": True,
+            "schema": form.model_json_schema(),
+        }
+        options = {
+            "response_format": {"type": "json_schema", "json_schema": schema},
+            "max_completion_tokens": max_output_tokens,
+        }
+        return self.send(system, user, options, FORM_TIMEOUT_SECONDS)
+
+    def send(
+        self, system: str, user: str, options: dict[str, object], timeout: float
+    ) -> Completion:
         start = time.perf_counter()
         response = httpx.post(
             OPENAI_URL,
@@ -63,8 +86,9 @@ class OpenAIProvider:
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
                 ],
+                **options,
             },
-            timeout=TIMEOUT_SECONDS,
+            timeout=timeout,
         )
         if response.is_error:
             raise RuntimeError(

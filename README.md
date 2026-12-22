@@ -84,8 +84,9 @@ calling one document newer when nobody can tell.
 ## Not built yet
 
 An agent that drafts maintenance tickets from resident messages is in progress.
-The part that decides who may approve, creates each ticket once and keeps the audit
-log is built and tested in `agent/`. The model and the commands come next.
+In `agent/`, a model can already draft the ticket, only a manager can approve it, each
+ticket is created once, and every step goes in an audit log. The commands to run it
+come next.
 
 Later, the agent also drafts notices, sorts tickets and schedules bookings, with the
 manager approving every change. The order of work is in

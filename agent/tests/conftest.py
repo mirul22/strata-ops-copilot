@@ -12,6 +12,8 @@ from psycopg.conninfo import make_conninfo
 from agent import store
 from agent.actions import save_pending
 from agent.models import TicketPayload
+from data.generate.__main__ import main as generate
+from ingest.__main__ import main as ingest
 
 WAITING = """
 SELECT count(*) FROM pg_stat_activity
@@ -121,3 +123,12 @@ def wait_until_blocked(conn: psycopg.Connection, expected: int) -> None:
             return
         pause.wait(0.05)
     raise AssertionError(f"{expected} connections never waited for the lock")
+
+
+@pytest.fixture(scope="session")
+def messages(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The cleaned messages, made from the seeds the way `python -m ingest` does."""
+    base = tmp_path_factory.mktemp("agent")
+    generate(base / "data")
+    ingest(base / "data", base / "ingest")
+    return base / "ingest" / "messages.jsonl"

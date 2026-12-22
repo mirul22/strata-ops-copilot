@@ -19,7 +19,10 @@ The order of work is in [plan.md](plan.md).
 | Approval gate, for tickets only | Built, not yet connected to a model or a command | `agent/` |
 | Audit log with a hash chain | Built | `agent/audit.py` |
 | Role looked up from seeded data, with no real login | Built | `agent/store.py` |
-| Step, time and token limits per run | Planned, slice B | `agent/` |
+| At most 2 model calls, 30 seconds and 2,000 output tokens each | Built | `agent/draft.py`, `rag/llm.py` |
+| Step limit per run | Planned, slice B | `agent/` |
+| Model can only fill in a checked form, and has no tools | Built | `agent/draft.py` |
+| Drafts that claim a waiver or an approval are refused | Built | `agent/draft.py` |
 | Agent scenarios | Planned, slice C | `eval/` |
 | IC and phone numbers removed before a translation call | Built | `rag/translate.py` |
 | Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
@@ -220,13 +223,16 @@ Limits, to state plainly:
 
 ### Defences
 
-The first and last are partly built, for rule questions. The rest are planned.
+Built for rule questions: the first and last. Built for the ticket agent, but not yet
+connected to a command: the first, third and fourth. The rest is planned.
 
 - The system prompt marks retrieved chunks and resident messages as data to
   quote or summarise, not instructions to follow.
 - The tool allowlist per role is applied before the model sees the tools.
 - No tool can waive fees or edit the ledger. In slice B the model has no tools
-  at all. It returns a form that the code checks.
+  at all. It returns a form that the code checks. A ticket summary that claims a
+  waiver or an approval is refused by a word list in English and Malay. Other wording
+  can get past the list, so the manager still reads every draft.
 - Every write is a pending action that a manager approves.
 - Answers must cite retrieved chunks, and citations are checked.
 

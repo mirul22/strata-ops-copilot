@@ -9,7 +9,7 @@ work is in [plan.md](plan.md).
 ## Built today
 
 Python commands and one Postgres container. There is no API, login or UI yet, and
-the agent has only its database part.
+the agent has no command to run it.
 
 | Part | Command | What it does |
 |---|---|---|
@@ -17,7 +17,7 @@ the agent has only its database part.
 | `ingest/` | `python -m ingest` | Cleans the files, quarantines bad rows, removes IC and phone numbers from messages, writes a data-quality report. Output is files, not database tables |
 | `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
 | `eval/` | `python -m eval.run` | Scores 43 English or 15 Malay questions and saves each run |
-| `agent/` | No command yet | Saves a drafted ticket, lets a manager approve or reject it, creates the ticket once, and keeps the audit log |
+| `agent/` | No command yet | Drafts a ticket from a resident message, saves it, lets a manager approve or reject it, creates the ticket once, and keeps the audit log |
 | `db` | `docker compose up -d` | Postgres with pgvector. Holds `doc_chunks`, and the four `agent/` tables once a command creates them |
 
 Document embeddings run locally with fastembed (`BAAI/bge-small-en-v1.5`), so
@@ -52,8 +52,8 @@ translation already passed. See [eval-report.md](eval-report.md).
 
 ## Approval agent (slice B, in progress)
 
-Built so far: the tables, approve and reject, creating the ticket, and the audit log.
-The model, LangGraph and the commands are planned.
+Built so far: drafting, the tables, approve and reject, creating the ticket, and the
+audit log. LangGraph and the commands are planned.
 
 One Python process on the command line, using the same Postgres. It reads one
 cleaned resident message and drafts a maintenance ticket. The manager approves

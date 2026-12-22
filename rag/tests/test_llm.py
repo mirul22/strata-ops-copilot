@@ -1,5 +1,8 @@
+from typing import Any
+
 import httpx
 import pytest
+from pydantic import BaseModel
 
 from rag.llm import MockProvider, OpenAIProvider, provider_from_env
 
@@ -53,3 +56,39 @@ def test_openai_error_shows_message(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(httpx, "post", post)
     with pytest.raises(RuntimeError, match="404: The model `x` does not exist"):
         OpenAIProvider("test-key", "x").complete("system", "user")
+
+
+class Form(BaseModel):
+    answer: str
+
+
+def test_openai_form_sends_the_schema_and_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sent: dict[str, Any] = {}
+
+    def post(url: str, **kwargs: Any) -> httpx.Response:
+        sent.update(kwargs)
+        body = {"choices": [{"message": {"content": '{"answer": "a"}'}}]}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    reply = OpenAIProvider("test-key", "x").fill_form("system", "user", Form, 500)
+    assert reply.text == '{"answer": "a"}'
+    assert sent["timeout"] == 30.0
+    assert sent["json"]["max_completion_tokens"] == 500
+    schema = sent["json"]["response_format"]["json_schema"]
+    assert (schema["strict"], schema["schema"]["required"]) == (True, ["answer"])
+
+
+def test_openai_form_the_model_declined_is_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def post(url: str, **kwargs: object) -> httpx.Response:
+        message = {"content": None, "refusal": "I can't help with that"}
+        body = {"choices": [{"message": message}]}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    reply = OpenAIProvider("test-key", "x").fill_form("system", "user", Form, 500)
+    assert reply.text == ""
