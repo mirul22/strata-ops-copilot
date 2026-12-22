@@ -27,6 +27,7 @@ The order of work is in [plan.md](plan.md).
 | Drafts that claim a waiver or an approval are refused | Built | `agent/draft.py` |
 | Agent scenarios for cases 1, 4 and 6 | Built. All passed in one run on gpt-6-luna | `eval/scenarios.jsonl` |
 | IC and phone numbers removed before a translation call | Built | `rag/translate.py` |
+| Messages with no ticket stay on a list until a manager handles them | Built | `agent/inbox.py` |
 | Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
 | Signed tokens that last 15 minutes, for the API | Built | `services/api/tokens.py` |
 | Role compared with the users table on every API request | Built | `services/api/auth.py` |
@@ -193,7 +194,7 @@ adds one too, so a missed fault report can be found.
 |---|---|
 | `id` | Row number, with no gaps |
 | `at` | Timestamp |
-| `event` | `requested`, `approved`, `rejected`, `applied`, `apply_failed`, `denied`, `no_ticket`. A refused message is `denied` |
+| `event` | `requested`, `approved`, `rejected`, `applied`, `apply_failed`, `denied`, `no_ticket`, `handled`. A refused message is `denied` |
 | `action_id` | The pending action this row belongs to, if there is one |
 | `message_id` | The resident message that started it |
 | `tool` | Tool name, for example `draft_notice` |
@@ -201,7 +202,7 @@ adds one too, so a missed fault report can be found.
 | `requested_by` | The resident whose message started it |
 | `unit_id` | Canonical unit id, if the action is about a unit |
 | `payload` | The draft, with IC and phone numbers masked. Edits by the approver come in slice D |
-| `reason` | Rejection or denial reason, for example `role_not_allowed` |
+| `reason` | Rejection or denial reason, for example `role_not_allowed`, or the note on a handled message |
 | `trace_id` | Links the row to the trace in Jaeger (slice D) |
 | `prev_hash`, `hash` | The hash of the row before, and of this row including `prev_hash` |
 

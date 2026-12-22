@@ -98,8 +98,9 @@ a forecast for a real office.
   one ticket, and an audit log shows if a row in the middle was changed or deleted. The
   user id is not a real login yet.
 - **API** (`services/api/`): answers rule questions, drafts tickets, and lets the manager
-  approve or reject them, next to the resident's own message. Every request needs a
-  signed token that lasts 15 minutes. Tokens are made on the command line.
+  approve or reject them, next to the resident's own message. Messages
+  that got no ticket stay on a list until the manager marks them as handled. Every
+  request needs a signed token that lasts 15 minutes, made on the command line.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
@@ -175,6 +176,7 @@ Invoke-RestMethod http://127.0.0.1:8010/ask -Method Post -Body $body -ContentTyp
 $draft = Invoke-RestMethod http://127.0.0.1:8010/messages/M16/draft -Method Post -Headers $headers
 Invoke-RestMethod http://127.0.0.1:8010/actions -Headers $headers
 Invoke-RestMethod "http://127.0.0.1:8010/actions/$($draft.action_id)/approve" -Method Post -Headers $headers
+Invoke-RestMethod http://127.0.0.1:8010/messages/open -Headers $headers
 ```
 
 `http://127.0.0.1:8010/docs` lists every request. If another program uses that port,

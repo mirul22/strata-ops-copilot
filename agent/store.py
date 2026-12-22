@@ -37,6 +37,13 @@ CREATE TABLE IF NOT EXISTS tickets (
     status text NOT NULL DEFAULT 'open',
     opened_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS handled_messages (
+    action_id text PRIMARY KEY,
+    message_id text NOT NULL,
+    handled_by text NOT NULL,
+    note text NOT NULL,
+    handled_at timestamptz NOT NULL DEFAULT now()
+);
 """
 
 

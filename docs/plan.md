@@ -644,28 +644,36 @@ sends nothing unless an exporter is set up, which D5 decides.
 API uses the model set there, so with `LLM_PROVIDER=openai` each question or draft is a
 paid call. Tests use the mock.
 
-### D2. Property data and the no-ticket list (plan, waiting for an OK)
+### D2. Property data and the no-ticket list (D2a done, D2b next)
 
 **Goal.** No resident message is lost, and the tools in D3 can read what a unit owes
 without hiding doubt about the number.
 
 Built in two parts, with a review after each. No new packages.
 
-**D2a. Messages that need a person**
+**D2a. Messages that need a person (done)**
 
 | Request | Who | What it does |
 |---|---|---|
 | `GET /messages/open` | Manager | Every resident message with no ticket draft that nobody has handled |
 | `POST /messages/{id}/handled` | Manager | Takes it off the list, with an optional note |
 
-- [ ] The list starts from the messages, not from the audit log. Starting from the log
+- [x] The list starts from the messages, not from the audit log. Starting from the log
   would miss a message that the agent never read, or where the model failed
-- [ ] Each message says why it is there: `not_read`, `no_ticket` or `refused`, with the
+- [x] Each message says why it is there: `not_read`, `no_ticket` or `refused`, with the
   agent's reason and the resident's own words
-- [ ] A `handled_messages` table decides what is handled. The table row and a `handled`
+- [x] A `handled_messages` table decides what is handled. The table row and a `handled`
   row in the audit log are saved together. Doing it twice changes nothing
-- [ ] A message with a ticket draft cannot be marked as handled. The manager decides on
+- [x] A message with a ticket draft cannot be marked as handled. The manager decides on
   the draft instead
+- [x] If the text of a handled message changes later, it is open again, because the id
+  covers the text
+- [x] A draft made after a message was handled counts, so a mistake can be put right
+
+Result, 22 Dec 2026: checks 1 and 2 below pass, with 22 new tests and the mock model. The
+test for check 1 drafts, approves, rejects and handles some of the 25 resident messages,
+leaves 5 unread, and finds each one in exactly one place. It was also tried on the real
+server.
 
 **D2b. Property API**
 
@@ -808,11 +816,10 @@ Not started: slice C showed no repeated failure, so there is nothing for it to f
 1. **Can a draft be made again after a rejection?** Recommended: not in slice B.
 2. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
-3. **What happens to a message that needs no ticket but needs a person,** such as a
-   disputed balance? Today it is only logged. Planned in D2a.
 
 Settled on 22 Dec 2026:
 
+- A message with no ticket stays on a list until the manager marks it as handled (D2a).
 - The resident's own message is shown next to the draft: by the API and the commands
   since D1b, and on the screen in D6.
 - Scenarios are in JSONL, like the questions, so PyYAML is not needed.

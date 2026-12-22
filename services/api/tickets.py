@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agent import audit
 from agent.actions import decide, reject
+from agent.inbox import OpenMessage, mark_handled, open_messages
 from agent.messages import UnknownMessage, read_message
 from agent.models import Status, TicketPayload
 from agent.runs import Setup, continue_run, source_text, start_run
@@ -47,6 +48,16 @@ class Rejection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(min_length=1, max_length=300)
+
+
+class Note(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str = Field(default="", max_length=300)
+
+
+class Handled(BaseModel):
+    message_id: str
 
 
 def setup(request: Request) -> Setup:
@@ -94,6 +105,25 @@ def check_sender(
         ),
     )
     raise UnknownMessage(message_id)
+
+
+@router.get("/messages/open", dependencies=[Depends(manager)])
+def open_list(conn: Database, agent: AgentSetup) -> list[OpenMessage]:
+    return open_messages(conn, agent.messages)
+
+
+# Like approving, this checks the role itself so that a resident's try is logged.
+@router.post("/messages/{message_id}/handled")
+def handled(
+    message_id: MessageId,
+    user: CurrentUser,
+    conn: Database,
+    agent: AgentSetup,
+    body: Note | None = None,
+) -> Handled:
+    note = body.note if body else ""
+    mark_handled(conn, agent.messages, message_id, user.user_id, note)
+    return Handled(message_id=message_id)
 
 
 @router.get("/actions", dependencies=[Depends(manager)])

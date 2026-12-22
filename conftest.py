@@ -46,6 +46,7 @@ def conn(url: str, tmp_path: Path) -> Iterator[psycopg.Connection]:
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
             "DROP TABLE IF EXISTS audit_log, tickets, pending_actions, users,"
+            " handled_messages,"
             " checkpoints, checkpoint_blobs, checkpoint_writes, checkpoint_migrations"
             " CASCADE"
         )

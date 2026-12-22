@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from agent.actions import NotAllowed
 from agent.draft import InvalidDraft, NotFromResident
 from agent.graph import MessageChanged
+from agent.inbox import HasDraft
 from agent.messages import UnknownMessage
 from agent.store import UnknownAction
 from agent.tools import WrongStatus
@@ -25,9 +26,11 @@ REPLIES: dict[type[Exception], tuple[int, str]] = {
     UnknownMessage: (404, "There is no such message"),
     NotFromResident: (409, "This message was sent by the office"),
     MessageChanged: (409, "The message changed after it was drafted"),
+    HasDraft: (409, "This message has a ticket draft. Approve or reject that"),
     WrongStatus: (409, "The action was already decided the other way"),
     InvalidDraft: (502, "The model gave no valid draft"),
     FileNotFoundError: (503, "The messages are missing. Run python -m ingest first"),
+    psycopg.errors.UndefinedTable: (503, "Run python -m agent setup first"),
     psycopg.Error: (503, "The database is not ready"),
 }
 

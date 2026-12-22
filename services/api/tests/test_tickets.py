@@ -173,12 +173,14 @@ def test_every_request_needs_a_token(client: TestClient) -> None:
         ("GET", "/actions"),
         ("POST", "/actions/0123456789abcdef/approve"),
         ("POST", "/actions/0123456789abcdef/reject"),
+        ("GET", "/messages/open"),
+        ("POST", "/messages/M14/handled"),
     ]
     codes = [
         client.request(method, path, json={"reason": "x"}).status_code
         for method, path in paths
     ]
-    assert codes == [401] * 4
+    assert codes == [401] * 6
 
 
 def test_request_cannot_name_the_user(client: TestClient, boss: dict[str, str]) -> None:
@@ -309,3 +311,46 @@ def test_no_ic_phone_or_token_in_replies_or_logs(
     text += caplog.text
     secrets = [*numbers, boss["Authorization"].removeprefix("Bearer ")]
     assert [s for s in secrets if s in text or s in json.loads(json.dumps(text))] == []
+
+
+def test_open_list_and_marking_a_message(
+    client: TestClient, conn: psycopg.Connection, boss: dict[str, str]
+) -> None:
+    client.post("/messages/M14/draft", headers=boss)
+    listed = client.get("/messages/open", headers=boss).json()
+    (item,) = [m for m in listed if m["message_id"] == "M14"]
+    assert (item["why"], item["reason"]) == ("no_ticket", "no fault found")
+    reply = client.post("/messages/M14/handled", json={"note": "called"}, headers=boss)
+    assert (reply.status_code, reply.json()) == (200, {"message_id": "M14"})
+    after = client.get("/messages/open", headers=boss).json()
+    assert len(after) == len(listed) - 1
+    assert events(conn) == ["no_ticket", "handled"]
+
+
+def test_note_is_optional(client: TestClient, boss: dict[str, str]) -> None:
+    assert client.post("/messages/M14/handled", headers=boss).status_code == 200
+
+
+def test_resident_cannot_see_the_open_list_or_mark_a_message(
+    client: TestClient, login: Login, conn: psycopg.Connection
+) -> None:
+    headers = login(*SENDER)
+    assert client.get("/messages/open", headers=headers).status_code == 403
+    assert client.post("/messages/M14/handled", headers=headers).status_code == 403
+    assert events(conn) == ["denied"]
+
+
+def test_message_with_a_draft_cannot_be_marked(
+    client: TestClient, boss: dict[str, str]
+) -> None:
+    draft(client, boss)
+    assert client.post("/messages/M02/handled", headers=boss).status_code == 409
+
+
+def test_missing_table_says_to_run_setup(
+    client: TestClient, conn: psycopg.Connection, boss: dict[str, str]
+) -> None:
+    conn.execute("DROP TABLE handled_messages")
+    reply = client.get("/messages/open", headers=boss)
+    assert reply.status_code == 503
+    assert "python -m agent setup" in reply.json()["detail"]

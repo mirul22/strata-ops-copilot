@@ -59,6 +59,7 @@ Event = Literal[
     "apply_failed",
     "denied",
     "no_ticket",
+    "handled",
 ]
 
 
