@@ -1,18 +1,14 @@
 import argparse
 import os
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
-from langgraph.checkpoint.postgres import PostgresSaver
-from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from agent import audit, store
 from agent.actions import NotAllowed, action_id_for, decide, reject
 from agent.draft import InvalidDraft, NotFromResident
-from agent.graph import MessageChanged, State, build_graph, run, text_of
+from agent.graph import MessageChanged, State, build_graph, checkpoints, run, text_of
 from agent.messages import UnknownMessage, read_message
 from agent.mock import drafter_from_env
 from agent.tools import WrongStatus, find_ticket
@@ -29,22 +25,13 @@ EXPECTED = (
 )
 
 
-@contextmanager
-def checkpoints() -> Iterator[PostgresSaver]:
-    with PostgresSaver.from_conn_string(os.environ["DATABASE_URL"]) as saver:
-        # Plain values only. By default a checkpoint can name any Python class to
-        # load, so writing to the table could run code here.
-        saver.serde = JsonPlusSerializer(allowed_msgpack_modules=None)
-        yield saver
-
-
 def setup(conn: psycopg.Connection, out_dir: Path) -> None:
     residents = out_dir / "residents.csv"
     if not residents.exists():
         raise FileNotFoundError(f"{residents} is missing. Run python -m ingest first.")
     store.create_tables(conn)
     store.load_users(conn, residents)
-    with checkpoints() as saver:
+    with checkpoints(os.environ["DATABASE_URL"]) as saver:
         saver.setup()
     print("The tables are ready.")
 
@@ -64,7 +51,7 @@ def draft(conn: psycopg.Connection, message_id: str, out_dir: Path) -> None:
 def resume(
     conn: psycopg.Connection, message_id: str, action_id: str, out_dir: Path
 ) -> State:
-    with checkpoints() as saver:
+    with checkpoints(os.environ["DATABASE_URL"]) as saver:
         messages = out_dir / "messages.jsonl"
         graph = build_graph(conn, saver, drafter_from_env(), messages)
         return run(graph, message_id, action_id)

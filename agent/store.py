@@ -1,6 +1,8 @@
 from pathlib import Path
 
 import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 
 from agent import audit
@@ -40,6 +42,21 @@ CREATE TABLE IF NOT EXISTS tickets (
 
 class UnknownAction(Exception):
     pass
+
+
+def side_database(real_url: str, suffix: str, *, fresh: bool = False) -> str:
+    """A second database for tests and evals, named after the real one, so they never
+    write to it. With `fresh` it starts empty."""
+    with psycopg.connect(real_url, autocommit=True) as conn:
+        name = conn.info.dbname.removesuffix(suffix) + suffix
+        if fresh:
+            conn.execute(
+                sql.SQL("DROP DATABASE IF EXISTS {}").format(sql.Identifier(name))
+            )
+        query = "SELECT 1 FROM pg_database WHERE datname = %s"
+        if conn.execute(query, (name,)).fetchone() is None:
+            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    return make_conninfo(real_url, dbname=name)
 
 
 def create_tables(conn: psycopg.Connection) -> None:

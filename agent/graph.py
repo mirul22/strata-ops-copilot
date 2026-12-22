@@ -1,10 +1,13 @@
-from collections.abc import Hashable
+from collections.abc import Hashable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
 import psycopg
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import interrupt
@@ -34,6 +37,15 @@ Graph = CompiledStateGraph[State, None, State, State]
 
 class MessageChanged(Exception):
     pass
+
+
+@contextmanager
+def checkpoints(url: str) -> Iterator[PostgresSaver]:
+    with PostgresSaver.from_conn_string(url) as saver:
+        # Plain values only. By default a checkpoint can name any Python class to
+        # load, so writing to the table could run code here.
+        saver.serde = JsonPlusSerializer(allowed_msgpack_modules=None)
+        yield saver
 
 
 def text_of(message: MessageEntry) -> str:

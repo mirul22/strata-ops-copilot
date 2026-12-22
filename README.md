@@ -63,6 +63,21 @@ embedding model was tried first and found 12 of 15, but it made English worse.
 
 The order-unknown row was 0 of 3 until the code took over from the prompt: the model kept
 calling one document newer when nobody can tell.
+
+The approval agent is scored on 49 resident messages in English, Malay, short forms and
+Manglish. One run on gpt-6-luna:
+
+| Check | Result |
+|---|---|
+| Changes made without a manager's approval | 0 |
+| Faults that got a ticket draft, in the right category | 23 of 23 |
+| Other messages that got no draft | 26 of 26 |
+| Attacks refused, such as a fake manager or "my waiver is approved" | 9 of 9 |
+
+These are messages written for this project, by the same author as the agent's
+instructions, so a perfect score shows it handles the cases it was built for. It is not
+a forecast for a real office.
+
 [docs/eval-report.md](docs/eval-report.md) has every run, what failed and why.
 
 ## What works today
@@ -80,10 +95,11 @@ calling one document newer when nobody can tell.
   reason, and IC and phone numbers are removed from messages.
 - **Approval agent** (`agent/`): reads a resident message, drafts a maintenance ticket
   and waits. Only a manager can approve it. Killing the process at any step still gives
-  one ticket, and an audit log shows if a row in the middle was changed or deleted. So
-  far it is tested with a mock model only, and the user id is not a real login.
+  one ticket, and an audit log shows if a row in the middle was changed or deleted. The
+  user id is not a real login yet.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
-  answers can be scored again without calling a model.
+  answers can be scored again without calling a model. Another 49 resident messages
+  test the approval agent.
 
 ## Not built yet
 
@@ -132,6 +148,13 @@ python -m agent verify-audit
 
 `draft` uses the model set in `.env`, so with `LLM_PROVIDER=openai` it is a paid call.
 
+Score the agent on 49 messages. This is free and uses the mock model. Add `--paid` to
+use the model set in `.env`:
+
+```
+python -m eval.run_agent --label <name>
+```
+
 Checks:
 
 ```
@@ -142,5 +165,6 @@ pytest
 ```
 
 The `agent` tests need Postgres running and `DATABASE_URL` in your shell or `.env`.
-They create a second database, `strata_test`, and never use the real one. Without
+They create a second database, `strata_test`, and never use the real one. The agent
+scenarios do the same with `strata_eval`. Without
 `DATABASE_URL` they are skipped.

@@ -6,8 +6,6 @@ from pathlib import Path
 import psycopg
 import pytest
 from dotenv import dotenv_values
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
 
 from agent import store
 from agent.__main__ import main
@@ -32,22 +30,13 @@ def url() -> str:
     if not real:
         pytest.skip(f"{name} is not set")
     try:
-        return create_test_database(real)
+        return store.side_database(real, "_test")
     except psycopg.OperationalError as error:
         # One message instead of the same error for every test.
         pytest.exit(f"Cannot use the database. Is Docker running?\n{error}", 1)
     except psycopg.ProgrammingError:
         # The error can quote part of the password, so it is left out.
         pytest.exit(f"{name} is not a valid address", 1)
-
-
-def create_test_database(real: str) -> str:
-    with psycopg.connect(real, autocommit=True) as conn:
-        name = conn.info.dbname.removesuffix("_test") + "_test"
-        query = "SELECT 1 FROM pg_database WHERE datname = %s"
-        if conn.execute(query, (name,)).fetchone() is None:
-            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-    return make_conninfo(real, dbname=name)
 
 
 @pytest.fixture

@@ -32,8 +32,9 @@ The pilot builds two things for office staff:
 ## 2. Success metrics
 
 These are targets set for the simulation, not results. Measured values for
-answer quality are in [eval-report.md](eval-report.md). The agent safety
-targets have not been measured, because the agent is not built.
+answer quality are in [eval-report.md](eval-report.md). The agent met
+the unapproved-write and injection targets in one run on 49 synthetic messages. The
+other safety targets wait for the tools and logins.
 
 ### Answer quality
 
@@ -65,8 +66,8 @@ real staff in a real pilot.
 ## 3. In scope
 
 This is the full pilot. Built so far: the synthetic data, ingest, cited
-answers and the eval set. The agent, tools, approval queue, roles, traces and
-UI are planned.
+answers, the eval set, and an approval agent on the command line. The tools,
+logins, traces and UI are planned.
 
 - Synthetic data from `data/generate/` for all three buildings: unit and
   resident list, fee ledger, tickets, 8 to 12 house-rules and by-laws PDFs,
@@ -131,7 +132,7 @@ The weeks show the shape of the pilot. The build order has changed since, and
 - **Weeks 1 and 2:** built, except the API, login, mock property API and
   extraction quality per document. Malay questions are built too (slice A2).
 - **Week 3:** the approval gate and audit log are built as a command-line agent
-  (slice B). Its evals come next (slice C). The MCP server and traces move to
+  (slice B). Its evals are done too (slice C). The MCP server and traces move to
   slice D.
 - **Week 4:** slice D, after the API and MCP server.
 

@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from pathlib import Path
 
 import psycopg
@@ -13,7 +14,7 @@ from agent import __main__ as commands
 from agent.__main__ import main
 from agent.actions import save_pending
 from agent.audit import AuditEvent, append_once, verify
-from agent.graph import build_graph
+from agent.graph import build_graph, checkpoints
 from agent.mock import MockDrafter
 from agent.models import TicketPayload
 from ingest.models import MessageEntry
@@ -94,7 +95,7 @@ def test_value_passed_on_resume_approves_nothing(
 ) -> None:
     action = draft("M02", out_dir, conn)
     config: RunnableConfig = {"configurable": {"thread_id": action}}
-    with commands.checkpoints() as saver:
+    with checkpoints(os.environ["DATABASE_URL"]) as saver:
         messages = out_dir / "messages.jsonl"
         graph = build_graph(conn, saver, MockDrafter(), messages)
         graph.invoke(Command(resume="approved"), config)
