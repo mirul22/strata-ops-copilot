@@ -866,8 +866,75 @@ on either.
 
 Q42 and Q43 still fail, as in run 12.
 
+## Search on Malay questions
+
+Run on 22 Dec 2026 with extracts, so no model was called and it cost nothing.
+Nothing in the search was changed. The embedding model, `bge-small-en-v1.5`, is
+English-only.
+
+```
+python -m eval.run --label search-english
+python -m eval.run --label search-malay --questions malay
+```
+
+Q44 to Q58 are 15 questions in Malay or mixed language. Each copies an English
+question, so the pair differs only in how it is asked. The table compares the 15
+pairs, not the full English set.
+
+| Check | English | Malay and mixed |
+|---|---|---|
+| Right document in the top 5 | 15/15 | 15/15 |
+| Right document above the 0.60 threshold | 15/15 | 14/15 |
+| Right passage in the top 5, above the threshold | 15/15 | 9/15 |
+| Right source first | 11/15 | 5/15 |
+| Median score of the best passage | 0.81 | 0.69 |
+
+By style, as a guide only, since five questions are too few to decide on:
+
+| Style | Right passage found, English | Right passage found | Right source first, English | Right source first |
+|---|---|---|---|---|
+| Standard Malay | 5/5 | 1/5 | 4/5 | 0/5 |
+| Malay short forms | 5/5 | 3/5 | 3/5 | 1/5 |
+| Manglish | 5/5 | 5/5 | 4/5 | 4/5 |
+
+### What this says
+
+**The right document is not the same as the right passage.** Each building has
+only three to five documents, so five passages nearly always include the right
+file. For "Pukul berapa kolam renang ... dibuka dan ditutup?" (Q44), search found
+the facility rules, but only the gym, function hall and general sections. The
+swimming pool section was not there, so no answer could be correct. The same
+happened in Q45, Q46, Q49, Q51 and Q56.
+
+**English words carry the search.** Manglish keeps words such as "bbq pit",
+"playground" and "quiet hours", and does as well as English. Standard Malay has
+almost none, and search falls back to general sections such as "1. Purpose" and
+"5. Budget". It is the formal question that fails, not the slang.
+
+**A wrong passage still scores above the threshold.** In the five standard Malay
+questions the best passage scored 0.64 to 0.69 and was wrong each time. The
+threshold does not catch this, so a resident could get an unrelated rule.
+
+"Right passage" was worked out from the two saved files. It uses the section named
+in the question set. The scanned Seroja by-laws have no section, so Q53 and its
+partner count the document only.
+
+### Decision
+
+The rule was set in [plan.md](plan.md) before the run:
+
+| Rule | Result |
+|---|---|
+| At least 14 of 15 have the right document above the threshold | Met, 14/15 |
+| The right source comes first at most one time less than in English | Not met, 5 against 11 |
+
+Both had to be met, so **search is worse in Malay**, and the three fixes are
+compared next. The first rule was too easy to pass. The comparison will use the
+right passage, not only the right document.
+
 ## Next change
 
-- Malay questions: measure search on Q44 to Q58, once the wording is checked.
+- Malay search: compare three fixes, one at a time, starting with a multilingual
+  embedding model.
 - Scanned documents: record extraction quality per document in the
   data-quality report.

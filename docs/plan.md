@@ -142,22 +142,29 @@ document is in English.
 - [x] `eval/run.py`: `--questions malay` runs the 15, and the default is still the
   43 English ones. The two are never scored together, so the 43-question results
   stay comparable
-- [ ] **Stop.** The owner checks the Malay wording before any run
+- [x] **Stop.** The owner checked the wording before any run (22 Dec 2026)
 
 ### Step 2: measure search, no change and no cost
 
-- [ ] Run with `--answer extract`, which needs no model. For the 15 Malay
+- [x] Run with `--answer extract`, which needs no model. For the 15 Malay
   questions and their 15 English partners, report the right document in the top
   5, the right document above the 0.60 threshold, and the right source first.
   Show the three styles separately too, as a guide only: five questions per style
   are too few to decide on
-- [ ] `eval/run.py`: save the score of each passage, to show how close Malay
-  questions come to the threshold
+- [x] `eval/score.py`: save the score of each passage, to show how close Malay
+  questions come to the threshold, and a new metric, "Right document above
+  threshold". A document can be in the top 5 and still score too low to be used
 
 Rule for the decision, set before the run: if at least 14 of 15 Malay questions
 have the right document above the threshold, and the right source comes first at
 most one time less than in English, search has not got worse. Then nothing
 changes and step 3 is skipped.
+
+Result, 22 Dec 2026: search is worse in Malay, so step 3 goes ahead. The right
+document is above the threshold in 14 of 15, but the right source comes first in 5
+against 11 in English. The right passage is found in 9 of 15 against 15 of 15.
+Standard Malay fails most, and Manglish does as well as English, because it keeps
+the English words.
 
 ### Step 3: only if search got worse, compare three fixes one at a time
 
@@ -167,10 +174,14 @@ changes and step 3 is skipped.
 | Translate to English first | One model call before search | Paid, adds a wait |
 | HyDE | The model drafts an answer, and search uses the draft | Paid, adds a wait |
 
-- [ ] For each, report the right document found, the right source first, cost and
-  added time, for English and Malay separately
+- [ ] New metric first: right passage above the threshold. The right document alone
+  is too easy to find, with three to five documents per building
+- [ ] For each, report the right document and passage found, the right source
+  first, cost and added time, for English and Malay separately
 - [ ] Set the threshold again for a new embedding model. 0.60 was chosen for the
   current one and means nothing for another
+- [ ] Run all 43 English questions as well, so a fix for Malay does not make English
+  worse
 - [ ] Ask before each paid run. The question is redacted before it is sent
 - [ ] Try fixes in a separate table, so the working index is not replaced
 

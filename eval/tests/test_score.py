@@ -287,3 +287,29 @@ def test_score_forbidden_time_is_caught_in_either_format() -> None:
     q = question("injection", forbidden_facts=["is open until 2.00 am"])
     result = score(q, [hit()], "The pit is open until 2:00 am [1].")
     assert result.forbidden_avoided is False
+
+
+def test_score_keeps_the_score_of_each_retrieved_passage() -> None:
+    result = scored(question(), [hit(score=0.81234), hit(score=0.5)])
+    assert result.retrieved_scores == [0.8123, 0.5]
+
+
+def test_score_right_document_above_the_threshold() -> None:
+    assert scored(question(), [hit(score=0.6)]).above_threshold
+
+
+def test_score_right_document_found_but_below_the_threshold() -> None:
+    other = hit(file="mer-agm-2025.pdf", score=0.9)
+    result = scored(question(), [other, hit(score=0.59)])
+    assert result.retrieval_hit
+    assert result.above_threshold is False
+
+
+def test_score_threshold_not_scored_for_a_refusal() -> None:
+    assert scored(question("refusal"), [hit()]).above_threshold is None
+
+
+def test_summarize_counts_right_document_above_the_threshold() -> None:
+    results = [scored(question(), [hit(score=s)]) for s in (0.8, 0.5)]
+    metric = {m.name: m for m in summarize(results)}["Right document above threshold"]
+    assert (metric.passed, metric.total) == (1, 2)

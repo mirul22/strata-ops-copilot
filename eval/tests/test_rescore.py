@@ -50,6 +50,19 @@ def test_rescore_keeps_cost_latency_and_origin() -> None:
     assert (report["run_at"], report["model"]) == (SAVED["run_at"], "some-model")
 
 
+def test_rescore_keeps_passage_scores() -> None:
+    row = {
+        "id": "Q17",
+        "retrieved": ["cem-agm-2025.pdf"],
+        "retrieved_scores": [0.7, 0.55],
+        "above_threshold": True,
+        "answer": ANSWER,
+    }
+    result = rescore(SAVED | {"results": [row]}, "new")["results"][0]
+    assert result["retrieved_scores"] == [0.7, 0.55]
+    assert result["above_threshold"]
+
+
 def test_rescore_unknown_question_is_an_error() -> None:
     row = {"id": "Q99", "retrieved": [], "answer": "x"}
     with pytest.raises(SystemExit, match="Q99"):

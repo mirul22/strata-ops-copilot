@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from eval.schema import Question
-from rag.answer import REFUSAL
+from rag.answer import REFUSAL, passing
 from rag.retrieve import Hit
 
 SUPERSEDED = "may be superseded"
@@ -39,6 +39,9 @@ class Result:
     order_left_open: bool | None = None
     retrieved_sections: list[str] = field(default_factory=list)
     order_corrected: bool = False
+    retrieved_scores: list[float] = field(default_factory=list)
+    # None in runs saved before scores were kept, and for refusal questions.
+    above_threshold: bool | None = None
 
 
 def leads_with(text: str, file: str | None, section: str | None) -> bool:
@@ -79,7 +82,15 @@ def plain(text: str) -> str:
 
 def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
     result = score_text(question, [hit.file for hit in hits], text)
-    return replace(result, retrieved_sections=[hit.section for hit in hits])
+    used = {hit.file for hit in passing(list(hits))}
+    return replace(
+        result,
+        retrieved_sections=[hit.section for hit in hits],
+        retrieved_scores=[round(hit.score, 4) for hit in hits],
+        above_threshold=(
+            None if question.should_refuse else question.expected_file in used
+        ),
+    )
 
 
 def score_text(question: Question, files: list[str], text: str) -> Result:
@@ -141,6 +152,7 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
     refusals = [r for r in results if r.retrieval_hit is None]
     return [
         count("Retrieval hit rate", [r.retrieval_hit for r in results]),
+        count("Right document above threshold", [r.above_threshold for r in results]),
         count("Citation correctness", [r.citation_correct for r in results]),
         count(
             "Citation correctness (any source)",

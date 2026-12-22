@@ -25,6 +25,8 @@ MEASURED = (
     "output_tokens",
     "latency_ms",
     "retrieved_sections",
+    "retrieved_scores",
+    "above_threshold",
 )
 
 
