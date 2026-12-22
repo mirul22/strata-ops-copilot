@@ -537,7 +537,7 @@ dependencies, so each starts with a question.
 | Part | Goal | Main files | Done when | Left out |
 |---|---|---|---|---|
 | [x] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
-| [ ] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/` | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
+| [ ] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/`, details below | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
 | [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/` | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
 | [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
 | [ ] D5. Traces | OpenTelemetry to Jaeger, and an `llm_calls` table | `services/` | One request can be followed end to end, with no IC or phone number in it | Alerts |
@@ -644,6 +644,76 @@ sends nothing unless an exporter is set up, which D5 decides.
 API uses the model set there, so with `LLM_PROVIDER=openai` each question or draft is a
 paid call. Tests use the mock.
 
+### D2. Property data and the no-ticket list (plan, waiting for an OK)
+
+**Goal.** No resident message is lost, and the tools in D3 can read what a unit owes
+without hiding doubt about the number.
+
+Built in two parts, with a review after each. No new packages.
+
+**D2a. Messages that need a person**
+
+| Request | Who | What it does |
+|---|---|---|
+| `GET /messages/open` | Manager | Every resident message with no ticket draft that nobody has handled |
+| `POST /messages/{id}/handled` | Manager | Takes it off the list, with an optional note |
+
+- [ ] The list starts from the messages, not from the audit log. Starting from the log
+  would miss a message that the agent never read, or where the model failed
+- [ ] Each message says why it is there: `not_read`, `no_ticket` or `refused`, with the
+  agent's reason and the resident's own words
+- [ ] A `handled_messages` table decides what is handled. The table row and a `handled`
+  row in the audit log are saved together. Doing it twice changes nothing
+- [ ] A message with a ticket draft cannot be marked as handled. The manager decides on
+  the draft instead
+
+**D2b. Property API**
+
+A small service that stands in for the office's own system. It reads the files from
+`python -m ingest` and never changes them.
+
+| File | What it holds |
+|---|---|
+| `services/pms/data.py` | Reads the units, ledger, left-out rows and old tickets |
+| `services/pms/app.py` | The two requests below, on port 8020 |
+
+| Request | What it returns |
+|---|---|
+| `GET /units/{building}/{unit}/arrears` | The balance, the date of the last entry, and every reason to doubt the balance |
+| `GET /units/{building}/{unit}/tickets` | The 300 old tickets and the ones approved through the agent, for that unit |
+
+- [ ] The balance always comes with its doubts. Of the 620 units, 384 have ledger rows
+  that ingest left out, such as a payment with no amount, and 223 may have a payment
+  entered twice. Together that is 484 units, so a bare number would be unsafe to act on
+- [ ] Nothing is corrected by guessing. Possible duplicates stay in the balance, and the
+  reply says how much they come to. Another 133 left-out rows name no real unit. They
+  cannot be tied to anyone, and every reply says how many there are
+- [ ] Callers need a service key, `PMS_API_KEY`. Without it, anyone on the computer could
+  read any unit's arrears and go around the roles
+- [ ] No names, IC or phone numbers in any reply
+
+**Done when**
+
+1. Every resident message is in exactly one place: waiting for a decision, decided,
+   handled, or on the open list. A test counts all of them.
+2. A resident cannot see the list or mark a message, and marking one is in the audit log.
+3. For all 620 units, the balance equals a separate sum of the ledger file, and the
+   doubts match the quarantine file.
+4. A request without the right key is refused.
+
+**Left out**
+
+- Changing a ledger, now or later
+- Creating tickets through the property API. Today the ticket, the action and the audit
+  row are saved in one transaction. A call to another service would break that, so one
+  could be saved without the others
+- Contractors and bookings. Their tools come in D4, so their data does too
+- Loading the files into Postgres. About 13,000 rows are quick to read at the start, and
+  a read-only file cannot be changed by mistake
+- Asking the model which messages matter
+
+**Settings.** The owner adds `PMS_API_KEY` to `.env` before D2b. D2a needs nothing.
+
 ## Slice E: experiments, only after C
 
 ### E1. Code search loop
@@ -739,10 +809,7 @@ Not started: slice C showed no repeated failure, so there is nothing for it to f
 2. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
 3. **What happens to a message that needs no ticket but needs a person,** such as a
-   disputed balance? Today it is only logged. Recommended: in D2, a list of every message
-   that got no ticket, with the agent's reason. The manager marks each one as handled.
-   The model is not asked which ones matter, because that is one more thing it could get
-   wrong.
+   disputed balance? Today it is only logged. Planned in D2a.
 
 Settled on 22 Dec 2026:
 
