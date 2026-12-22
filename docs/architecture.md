@@ -9,14 +9,14 @@ work is in [plan.md](plan.md).
 ## Built today
 
 Python commands and one Postgres container. A small API
-answers rule questions. There is no login page or UI yet.
+runs on the same computer. There is no login page or UI yet.
 
 | Part | Command | What it does |
 |---|---|---|
 | `data/generate/` | `python -m data.generate` | Writes the synthetic office files, with planted problems |
 | `ingest/` | `python -m ingest` | Cleans the files, quarantines bad rows, removes IC and phone numbers from messages, writes a data-quality report. Output is files, not database tables |
 | `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
-| `services/api/` | `python -m services.api serve` | Answers a question over HTTP for a caller with a signed token |
+| `services/api/` | `python -m services.api serve` | For a caller with a signed token: answers a rule question, drafts a ticket, and lets a manager list, approve or reject drafts |
 | `eval/` | `python -m eval.run` | Scores 43 English or 15 Malay questions and saves each run. `eval.run_agent` does the same for 49 resident messages through the agent |
 | `agent/` | `python -m agent` | Drafts a ticket from a resident message, saves it, lets a manager approve or reject it, creates the ticket once, and keeps the audit log |
 | `db` | `docker compose up -d` | Postgres with pgvector. Holds `doc_chunks`, the four `agent/` tables, and LangGraph's checkpoint tables |

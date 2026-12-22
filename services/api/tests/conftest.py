@@ -1,7 +1,7 @@
 import secrets
 from collections.abc import Callable
+from pathlib import Path
 
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -14,17 +14,13 @@ SECRET = secrets.token_urlsafe(32)
 
 
 @pytest.fixture
-def client(
-    conn: psycopg.Connection, url: str, monkeypatch: pytest.MonkeyPatch
-) -> TestClient:
+def client(out_dir: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """The API on the test database, with the mock model and one passage found, so no
     embedding model is needed."""
-    monkeypatch.setenv("DATABASE_URL", url)
-    monkeypatch.setenv("LLM_PROVIDER", "mock")
     monkeypatch.setenv("API_TOKEN_SECRET", SECRET)
     monkeypatch.setattr("rag.ask.embed_query", lambda text: [0.0])
     monkeypatch.setattr("rag.ask.retrieve", lambda *args: [PASSAGE])
-    return TestClient(create_app())
+    return TestClient(create_app(out_dir / "messages.jsonl"))
 
 
 @pytest.fixture

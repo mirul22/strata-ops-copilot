@@ -36,7 +36,7 @@ def serve(port: int) -> None:
     if port_in_use(port):
         raise SystemExit(
             f"Port {port} is already used by another program. Choose another one, "
-            "for example --port 8010."
+            "for example --port 8011."
         )
     uvicorn.run(app, host=HOST, port=port)
 
@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> None:
     serve_command = commands.add_parser(
         "serve", help="run the API, on this computer only"
     )
-    serve_command.add_argument("--port", type=int, default=8000)
+    serve_command.add_argument("--port", type=int, default=8010)
     token = commands.add_parser("token", help="print a token that lasts 15 minutes")
     token.add_argument("user", help="a seeded user id, such as MGR01")
     args = parser.parse_args(argv)

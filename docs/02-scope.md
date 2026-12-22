@@ -129,7 +129,7 @@ logins, traces and UI are planned.
 The weeks show the shape of the pilot. The build order has changed since, and
 [plan.md](plan.md) is the one to follow:
 
-- **Weeks 1 and 2:** built, except ticket approvals over the API, login,
+- **Weeks 1 and 2:** built, except login,
   mock property API and extraction quality per document. Malay questions are built
   too (slice A2).
 - **Week 3:** the approval gate and audit log are built as a command-line agent

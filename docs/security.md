@@ -28,8 +28,9 @@ The order of work is in [plan.md](plan.md).
 | Agent scenarios for cases 1, 4 and 6 | Built. All passed in one run on gpt-6-luna | `eval/scenarios.jsonl` |
 | IC and phone numbers removed before a translation call | Built | `rag/translate.py` |
 | Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
-| Signed tokens that last 15 minutes, for the API | Built, for `POST /ask` | `services/api/tokens.py` |
-| Role compared with the users table on every API request | Built | `services/api/app.py` |
+| Signed tokens that last 15 minutes, for the API | Built | `services/api/tokens.py` |
+| Role compared with the users table on every API request | Built | `services/api/auth.py` |
+| A resident can only draft from their own message | Built | `services/api/tickets.py` |
 | Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |
 | Unit-level access checks | Planned, slice D | `services/mcp-server/` |
 | Traces with no personal data | Planned, slice D | `services/` |
@@ -86,8 +87,8 @@ authentication.
 
 ### Slice D: signed tokens
 
-Built so far (D1a): `python -m services.api token MGR01` makes a token for a seeded user,
-and `POST /ask` needs one. There is no login page, so anyone with the secret can make any
+Built for `api` (D1): `python -m services.api token MGR01` makes a token for a seeded
+user, and every request needs one. There is no login page, so anyone with the secret can make any
 token. This proves that tokens are checked, not who a person is.
 
 - `api` issues short-lived JWTs for demo users from the seeded data. There
@@ -150,15 +151,15 @@ messages.
 ## Approval gate
 
 Built for maintenance tickets in `agent/actions.py` and `agent/tools.py`, run
-with `python -m agent`. The other tools follow in slice D.
+with `python -m agent` or through the API. The other tools follow in slice D.
 
 The four draft tools (`create_or_triage_ticket`, `draft_notice`,
 `assign_contractor`, `schedule_booking`) only create pending actions.
 
 States of a pending action: `pending` -> `approved` -> `applied`, or
 `pending` -> `rejected`. Only the approve and reject code moves an action out
-of `pending`, and only for a manager. That is a command in slice B and an `api`
-endpoint in slice D.
+of `pending`, and only for a manager. That is a command or an `api`
+request, and both use the same check.
 
 Rules:
 

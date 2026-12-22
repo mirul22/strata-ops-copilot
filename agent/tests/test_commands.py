@@ -201,7 +201,16 @@ def test_pending_lists_high_priority_first(
     capsys.readouterr()
     main(["pending"], out_dir)
     lines = capsys.readouterr().out.splitlines()
-    assert [line.split()[0] for line in lines] == [lift, corridor_light]
+    assert [line.split()[0] for line in lines[::2]] == [lift, corridor_light]
+
+
+def test_pending_shows_the_residents_own_words(
+    conn: psycopg.Connection, out_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    draft("M02", out_dir, conn)
+    capsys.readouterr()
+    main(["pending"], out_dir)
+    assert "please send a plumber today" in capsys.readouterr().out
 
 
 def test_verify_audit_fails_on_a_changed_log(

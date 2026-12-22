@@ -48,6 +48,14 @@ def test_server_listens_on_this_computer_only(started: list[dict[str, object]]) 
     assert started == [{"host": "127.0.0.1", "port": port}]
 
 
+def test_default_port_is_8010(
+    started: list[dict[str, object]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("services.api.__main__.port_in_use", lambda port: False)
+    main(["serve"])
+    assert started == [{"host": "127.0.0.1", "port": 8010}]
+
+
 def test_port_in_use_is_reported(started: list[dict[str, object]]) -> None:
     with socket.create_server(("127.0.0.1", 0)) as other:
         port = other.getsockname()[1]

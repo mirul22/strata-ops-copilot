@@ -97,17 +97,18 @@ a forecast for a real office.
   and waits. Only a manager can approve it. Killing the process at any step still gives
   one ticket, and an audit log shows if a row in the middle was changed or deleted. The
   user id is not a real login yet.
-- **API** (`services/api/`): answers rule questions for callers with a signed token that
-  lasts 15 minutes. Tokens are made on the command line, and there is no login page.
+- **API** (`services/api/`): answers rule questions, drafts tickets, and lets the manager
+  approve or reject them, next to the resident's own message. Every request needs a
+  signed token that lasts 15 minutes. Tokens are made on the command line.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
 
 ## Not built yet
 
-Logins, ticket approvals over the API, an MCP server, traces and a web page. Later the
-agent also drafts notices and schedules bookings, with the manager approving every
-change. The order of work is in [docs/plan.md](docs/plan.md), and the design is in
+A login page, an MCP server, traces and a web page. Later the agent also drafts notices
+and schedules bookings, with the manager approving every change. The order of work is in
+[docs/plan.md](docs/plan.md), and the design is in
 [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md).
 
 ## Run it
@@ -156,7 +157,7 @@ use the model set in `.env`:
 python -m eval.run_agent --label <name>
 ```
 
-Ask through the API. It needs the users that `python -m agent setup` loads. Set
+Use the API. It needs the users that `python -m agent setup` loads. Set
 `API_TOKEN_SECRET` in `.env` to 32 characters or more, for example from
 `python -c "import secrets; print(secrets.token_urlsafe(48))"`:
 
@@ -168,14 +169,19 @@ Then in a second PowerShell window:
 
 ```
 $token = python -m services.api token MGR01
+$headers = @{Authorization = "Bearer $token"}
 $body = '{"question": "Can I renovate on Sunday?", "building": "MER"}'
-Invoke-RestMethod http://127.0.0.1:8000/ask -Method Post -Body $body -ContentType "application/json" -Headers @{Authorization = "Bearer $token"}
+Invoke-RestMethod http://127.0.0.1:8010/ask -Method Post -Body $body -ContentType "application/json" -Headers $headers
+$draft = Invoke-RestMethod http://127.0.0.1:8010/messages/M16/draft -Method Post -Headers $headers
+Invoke-RestMethod http://127.0.0.1:8010/actions -Headers $headers
+Invoke-RestMethod "http://127.0.0.1:8010/actions/$($draft.action_id)/approve" -Method Post -Headers $headers
 ```
 
-If another program already uses port 8000, `serve` says so. Add `--port 8010` and use
-that number in the address too.
+`http://127.0.0.1:8010/docs` lists every request. If another program uses that port,
+`serve` says so. Add `--port` with another number and use it in the address too.
 
-The API also uses the model set in `.env`, so with `openai` each question is a paid call.
+The API also uses the model set in `.env`, so with `openai` each question or draft is a
+paid call.
 
 Checks:
 

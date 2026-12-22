@@ -536,7 +536,7 @@ dependencies, so each starts with a question.
 
 | Part | Goal | Main files | Done when | Left out |
 |---|---|---|---|---|
-| [ ] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
+| [x] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
 | [ ] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/` | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
 | [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/` | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
 | [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
@@ -548,7 +548,7 @@ Tokens for the MCP server are made for that server only. The API does not pass
 on the token it received. It issues a new one with the MCP server as its
 audience, and the server checks audience, expiry and role itself.
 
-### D1. API and tokens (D1a done, D1b next)
+### D1. API and tokens (done)
 
 **Goal.** The API knows who is calling from a signed token, not from a typed name.
 
@@ -580,7 +580,7 @@ another audience, or missing a claim. Loosening each of six checks made at least
 test fail. The real server was also started and called with good and bad tokens. In both,
 the passage search was replaced by one fixed passage.
 
-**D1b. Drafts and approvals**
+**D1b. Drafts and approvals (done)**
 
 | Request | Who | What it does |
 |---|---|---|
@@ -589,11 +589,22 @@ the passage search was replaced by one fixed passage.
 | `POST /actions/{id}/approve` | Manager | Approves and creates the ticket |
 | `POST /actions/{id}/reject` | Manager | Rejects, with a reason |
 
-- [ ] The user id comes only from the token. There is no field for it in a request
-- [ ] The resident's message is the masked text from ingest. It is shown only if it is
+- [x] The user id comes only from the token. There is no field for it in a request
+- [x] The resident's message is the masked text from ingest. It is shown only if it is
   still the text the draft was made from, which the action id proves. `python -m agent
   pending` prints it too
-- [ ] A resident who tries to approve gets 403 and a `denied` row in the audit log
+- [x] A resident who tries to approve gets 403 and a `denied` row in the audit log
+- [x] Someone else's message gets the same 404 as a message that does not exist, and a
+  `denied` row
+- [x] One run at a time per message. Two at once could each ask the model and get
+  different answers. An approved ticket could then be left without its last step
+- [x] The API listens on port 8010, because 8000 was taken on the owner's computer
+
+`agent/runs.py` starts and continues runs for both the commands and the API.
+
+Result, 22 Dec 2026: all five checks below pass, with 69 tests for the API and the mock
+model. Removing each of six checks made at least one test fail. On the real server, three
+approvals sent together gave one ticket, and a resident's try was refused and logged.
 
 **Done when** these pass against a real Postgres:
 
@@ -727,10 +738,7 @@ Not started: slice C showed no repeated failure, so there is nothing for it to f
 1. **Can a draft be made again after a rejection?** Recommended: not in slice B.
 2. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
-3. **Show the resident's message next to the draft?** Recommended: yes. The API returns
-   it in D1b and the screen shows it in D6. It costs little, and it covers a place or a
-   detail that the summary lost.
-4. **What happens to a message that needs no ticket but needs a person,** such as a
+3. **What happens to a message that needs no ticket but needs a person,** such as a
    disputed balance? Today it is only logged. Recommended: in D2, a list of every message
    that got no ticket, with the agent's reason. The manager marks each one as handled.
    The model is not asked which ones matter, because that is one more thing it could get
@@ -738,6 +746,8 @@ Not started: slice C showed no repeated failure, so there is nothing for it to f
 
 Settled on 22 Dec 2026:
 
+- The resident's own message is shown next to the draft: by the API and the commands
+  since D1b, and on the screen in D6.
 - Scenarios are in JSONL, like the questions, so PyYAML is not needed.
 - Resident names may reach the model, because the data is synthetic. It is listed as
   a limit.

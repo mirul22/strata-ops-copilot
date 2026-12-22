@@ -6,11 +6,12 @@ import psycopg
 from dotenv import load_dotenv
 
 from agent import audit, store
-from agent.actions import NotAllowed, action_id_for, decide, reject
+from agent.actions import NotAllowed, decide, reject
 from agent.draft import InvalidDraft, NotFromResident
-from agent.graph import MessageChanged, State, build_graph, checkpoints, run, text_of
-from agent.messages import UnknownMessage, read_message
+from agent.graph import MessageChanged, checkpoints
+from agent.messages import UnknownMessage
 from agent.mock import drafter_from_env
+from agent.runs import Setup, continue_run, source_text, start_run
 from agent.tools import WrongStatus, find_ticket
 from ingest.__main__ import OUT_DIR
 from rag.store import connect
@@ -36,25 +37,17 @@ def setup(conn: psycopg.Connection, out_dir: Path) -> None:
     print("The tables are ready.")
 
 
+def setup_from_env(out_dir: Path) -> Setup:
+    messages = out_dir / "messages.jsonl"
+    return Setup(os.environ["DATABASE_URL"], messages, drafter_from_env())
+
+
 def draft(conn: psycopg.Connection, message_id: str, out_dir: Path) -> None:
-    message = read_message(message_id, out_dir / "messages.jsonl")
-    if message.sender_role != "resident":
-        raise NotFromResident(f"{message_id} was sent by the office")
-    action_id = action_id_for(message_id, text_of(message))
-    decision = resume(conn, message_id, action_id, out_dir)["decision"]
-    if decision["decision"] == "ticket":
+    action_id, decision = start_run(conn, setup_from_env(out_dir), message_id)
+    if decision.decision == "ticket":
         show(conn, action_id)
     else:
-        print(f"{decision['decision']}: {decision['reason']}")
-
-
-def resume(
-    conn: psycopg.Connection, message_id: str, action_id: str, out_dir: Path
-) -> State:
-    with checkpoints(os.environ["DATABASE_URL"]) as saver:
-        messages = out_dir / "messages.jsonl"
-        graph = build_graph(conn, saver, drafter_from_env(), messages)
-        return run(graph, message_id, action_id)
+        print(f"{decision.decision}: {decision.reason}")
 
 
 def show(conn: psycopg.Connection, action_id: str) -> None:
@@ -76,7 +69,8 @@ def decide_and_resume(
         action = decide(conn, args.action, args.user, "approved")
     else:
         action = reject(conn, args.action, args.user, args.reason)
-    resume(conn, action.payload.message_id, args.action, out_dir)
+    message_id = action.payload.message_id
+    continue_run(conn, setup_from_env(out_dir), message_id, args.action)
     show(conn, args.action)
 
 
@@ -117,6 +111,8 @@ def run_command(
         case "pending":
             for action in store.open_actions(conn):
                 show(conn, action.action_id)
+                words = source_text(action, out_dir / "messages.jsonl")
+                print(f"    {words or 'The message changed after this draft.'}")
         case "verify-audit":
             verify_audit(conn)
         case _:
