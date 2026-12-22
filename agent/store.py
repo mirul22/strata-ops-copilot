@@ -70,6 +70,19 @@ def role_of(conn: psycopg.Connection, user_id: str) -> str | None:
     return row[0] if row else None
 
 
+def open_actions(conn: psycopg.Connection) -> list[Action]:
+    """Waiting for the manager, or approved with no ticket yet. High priority and
+    then the oldest first."""
+    query = """
+        SELECT action_id, payload, status, decided_by
+        FROM pending_actions WHERE status IN ('pending', 'approved')
+        ORDER BY array_position(ARRAY['high', 'medium', 'low'], payload->>'priority'),
+            created_at
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        return [Action.model_validate(row) for row in cur.execute(query)]
+
+
 def get_action(
     conn: psycopg.Connection, action_id: str, *, lock: bool = False
 ) -> Action:

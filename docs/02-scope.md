@@ -129,9 +129,9 @@ The weeks show the shape of the pilot. The build order has changed since, and
 [plan.md](plan.md) is the one to follow:
 
 - **Weeks 1 and 2:** built, except the API, login, mock property API and
-  extraction quality per document. Malay questions come next (slice A2).
-- **Week 3:** the approval gate and audit log now come first, as a command-line
-  agent (slice B), then its evals (slice C). The MCP server and traces move to
+  extraction quality per document. Malay questions are built too (slice A2).
+- **Week 3:** the approval gate and audit log are built as a command-line agent
+  (slice B). Its evals come next (slice C). The MCP server and traces move to
   slice D.
 - **Week 4:** slice D, after the API and MCP server.
 

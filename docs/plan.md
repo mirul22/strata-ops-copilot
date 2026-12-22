@@ -24,6 +24,7 @@ is planned.
   check (`rag/llm_answer.py`)
 - [x] 58 eval questions, 43 in English and 15 in Malay or a mix, with every run
   recorded ([eval-report.md](eval-report.md))
+- [x] Approval agent on the command line, tested with a mock model only (`agent/`)
 - [x] Malay and mixed questions: translated for the search, answered in Malay
   (`rag/translate.py`, `rag/language.py`)
 
@@ -286,7 +287,7 @@ decision is to change nothing.
 
 **Left out.** Malay rule documents, and other languages.
 
-## Slice B: approval agent, command line only
+## Slice B: approval agent, command line only (done)
 
 **Goal.** Read one cleaned resident message, decide if it needs a maintenance
 ticket, draft it, wait for the manager, and create the ticket exactly once.
@@ -381,12 +382,12 @@ sorts messages, because the mock was written for these messages. Slice C measure
 that. The real `fill_form` call was tested with a fake reply only, never against
 OpenAI.
 
-### B3. The graph and the commands
+### B3. The graph and the commands (done)
 
 | File | What it holds |
 |---|---|
-| `agent/graph.py` | The four nodes and the Postgres checkpointer |
-| `agent/__main__.py` | The commands below |
+| `agent/graph.py` | The steps: draft, save, wait and apply, or log that there is no ticket |
+| `agent/__main__.py` | The commands below and the Postgres checkpointer |
 
 ```
 python -m agent setup
@@ -397,16 +398,25 @@ python -m agent reject <action> --as MGR01 --reason "duplicate"
 python -m agent verify-audit
 ```
 
-- [ ] Checkpoints hold the message id, action id and draft, not the message text
-- [ ] Checkpoints are written before the next step starts
+- [x] Checkpoints hold the message id, action id and draft, not the message text
+- [x] Checkpoints are written before the next step starts
   (`durability="sync"`). The default writes them in the background, so a crash
   could lose the last one
-- [ ] Limits per run: 10 graph steps, 2 model calls, 30 seconds per call, 2,000
+- [x] Limits per run: 10 graph steps, 2 model calls, 30 seconds per call, 2,000
   output tokens per call including reasoning. Waiting for the manager does not
   count. LangGraph's own step limit in the version checked is 10,007, too high
   to protect anything
-- [ ] Tests 1 and 6, and a scan of every table, checkpoint and log line for the
+- [x] Tests 1 and 6, and a scan of every table, checkpoint and log line for the
   IC and phone numbers in the raw messages
+- [x] A checkpoint can only load plain values. By default it can name any Python class
+- [x] LangSmith tracing stays off, even when the environment turns it on
+
+Result, 22 Dec 2026: all six tests in the list below pass against Postgres 16, 43 new
+ones in this part. A separate process was killed at seven moments, from before the
+draft was saved until after the ticket was created. Running the command again always
+gave one ticket and a valid log. None of the 12 IC and phone numbers in the raw
+messages was found in any table, checkpoint, log line or printed line. All of this is
+with the mock model.
 
 ### Done when
 
@@ -618,6 +628,6 @@ Settled on 22 Dec 2026:
 
 On 22 Dec 2026, `langgraph` 1.3.5 and `langgraph-checkpoint-postgres` 3.3.0
 resolve together with the versions pinned in `pyproject.toml`, for Python 3.12
-on Windows. They have not been installed in the project. They bring in
-`langchain-core` and `langsmith`, LangChain's hosted tracing client. Slice B
-will turn its tracing off in code, so no run data goes there.
+on Windows. Both are in `pyproject.toml` since B3. They bring in
+`langchain-core` and `langsmith`, LangChain's hosted tracing client. The code turns
+its tracing off, so no run data goes there.

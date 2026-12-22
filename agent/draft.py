@@ -69,7 +69,7 @@ class InvalidDraft(Exception):
 
 def draft(message: MessageEntry, model: Drafter) -> Draft:
     if message.sender_role != "resident":
-        raise NotFromResident(message.message_id)
+        raise NotFromResident(f"{message.message_id} was sent by the office")
     calls: list[Completion] = []
     for _ in range(MAX_CALLS):
         reply = model.fill_form(

@@ -3,7 +3,7 @@ from collections.abc import Callable
 import psycopg
 import pytest
 
-from agent.audit import AuditEvent, append, verify
+from agent.audit import AuditEvent, append, append_once, verify
 
 RunTogether = Callable[..., list[object]]
 
@@ -129,3 +129,13 @@ def test_ic_and_phone_numbers_are_masked(conn: psycopg.Connection) -> None:
 def test_ic_number_typed_as_a_user_id_is_masked(conn: psycopg.Connection) -> None:
     append(conn, AuditEvent(event="denied", actor_id="900101-14-5678", actor_role=""))
     assert conn.execute("SELECT actor_id FROM audit_log").fetchone() == ("[IC]",)
+
+
+def test_append_once_adds_the_same_event_once(conn: psycopg.Connection) -> None:
+    once = AuditEvent(
+        event="no_ticket", actor_id="agent", actor_role="agent", action_id="a"
+    )
+    append_once(conn, once)
+    append_once(conn, once)
+    append_once(conn, once.model_copy(update={"action_id": "b"}))
+    assert verify(conn).rows == 2

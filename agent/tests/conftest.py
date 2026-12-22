@@ -10,6 +10,7 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 from agent import store
+from agent.__main__ import main
 from agent.actions import save_pending
 from agent.models import TicketPayload
 from data.generate.__main__ import main as generate
@@ -55,7 +56,9 @@ def conn(url: str, tmp_path: Path) -> Iterator[psycopg.Connection]:
     residents.write_text("resident_id,role,name\nR0001,owner,Test Resident\n")
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
-            "DROP TABLE IF EXISTS audit_log, tickets, pending_actions, users CASCADE"
+            "DROP TABLE IF EXISTS audit_log, tickets, pending_actions, users,"
+            " checkpoints, checkpoint_blobs, checkpoint_writes, checkpoint_migrations"
+            " CASCADE"
         )
         store.create_tables(conn)
         store.load_users(conn, residents)
@@ -132,3 +135,14 @@ def messages(tmp_path_factory: pytest.TempPathFactory) -> Path:
     generate(base / "data")
     ingest(base / "data", base / "ingest")
     return base / "ingest" / "messages.jsonl"
+
+
+@pytest.fixture
+def out_dir(
+    conn: psycopg.Connection, url: str, messages: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Sets the commands up on the test database, always with the mock model."""
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    main(["setup"], messages.parent)
+    return messages.parent

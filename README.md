@@ -78,19 +78,18 @@ calling one document newer when nobody can tell.
 - **Data import** (`ingest/`): cleans the office's messy ledgers, unit numbers,
   contractors, tickets and messages. Bad rows go to a quarantine file with the
   reason, and IC and phone numbers are removed from messages.
+- **Approval agent** (`agent/`): reads a resident message, drafts a maintenance ticket
+  and waits. Only a manager can approve it. Killing the process at any step still gives
+  one ticket, and an audit log shows if a row in the middle was changed or deleted. So
+  far it is tested with a mock model only, and the user id is not a real login.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model.
 
 ## Not built yet
 
-An agent that drafts maintenance tickets from resident messages is in progress.
-In `agent/`, a model can already draft the ticket, only a manager can approve it, each
-ticket is created once, and every step goes in an audit log. The commands to run it
-come next.
-
-Later, the agent also drafts notices, sorts tickets and schedules bookings, with the
-manager approving every change. The order of work is in
-[docs/plan.md](docs/plan.md), and the design is in
+An API with logins, an MCP server, traces and a web page. Later the agent also drafts
+notices and schedules bookings, with the manager approving every change. The order
+of work is in [docs/plan.md](docs/plan.md), and the design is in
 [docs/architecture.md](docs/architecture.md) and
 [docs/security.md](docs/security.md).
 
@@ -120,6 +119,18 @@ python -m rag.ask "Can I renovate on Sunday?" --building MER
 By default `rag.ask` answers with extracts and citations, and needs no API key.
 For LLM answers, set `LLM_PROVIDER=openai`, `OPENAI_API_KEY` and `OPENAI_MODEL`
 in `.env` and add `--answer llm`.
+
+Try the approval agent. `draft` prints an action id to use in `approve`:
+
+```
+python -m agent setup
+python -m agent draft M02
+python -m agent pending
+python -m agent approve <action> --as MGR01
+python -m agent verify-audit
+```
+
+`draft` uses the model set in `.env`, so with `LLM_PROVIDER=openai` it is a paid call.
 
 Checks:
 

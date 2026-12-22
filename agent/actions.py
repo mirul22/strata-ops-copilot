@@ -39,22 +39,25 @@ def action_id_for(message_id: str, message_text: str) -> str:
     return hashlib.sha256(content.encode()).hexdigest()[:16]
 
 
-def approve(conn: psycopg.Connection, action_id: str, user_id: str) -> int:
-    """Record the approval, then create the ticket and return its id. The approval is
-    committed first, so if the ticket fails, running this again finishes the job."""
-    action = decide(conn, action_id, user_id, "approved")
+def apply(conn: psycopg.Connection, action_id: str) -> int:
+    """Create the ticket of an approved action and return its id. If that fails, the
+    approval stays, so running this again finishes the job."""
     try:
         return create_ticket(conn, action_id)
     except psycopg.Error as error:
         if not conn.broken:
+            action = get_action(conn, action_id)
+            manager = action.decided_by or ""
             # The full message can quote the row, so only its kind is kept.
             reason = type(error).__name__
-            audit.log(conn, action, "apply_failed", user_id, "manager", reason)
+            audit.log(conn, action, "apply_failed", manager, "manager", reason)
         raise
 
 
-def reject(conn: psycopg.Connection, action_id: str, user_id: str, reason: str) -> None:
-    decide(conn, action_id, user_id, "rejected", reason)
+def reject(
+    conn: psycopg.Connection, action_id: str, user_id: str, reason: str
+) -> Action:
+    return decide(conn, action_id, user_id, "rejected", reason)
 
 
 def decide(

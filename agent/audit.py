@@ -52,7 +52,13 @@ VALUES
 
 
 Event = Literal[
-    "requested", "approved", "rejected", "applied", "apply_failed", "denied"
+    "requested",
+    "approved",
+    "rejected",
+    "applied",
+    "apply_failed",
+    "denied",
+    "no_ticket",
 ]
 
 
@@ -121,6 +127,19 @@ def append(conn: psycopg.Connection, event: AuditEvent) -> None:
         conn.execute(
             INSERT, row | {"payload": row["payload"] and Jsonb(row["payload"])}
         )
+
+
+def append_once(conn: psycopg.Connection, event: AuditEvent) -> None:
+    """For a step that may run again after a crash: skip the row if this action
+    already has this event."""
+    with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
+        found = conn.execute(
+            "SELECT 1 FROM audit_log WHERE action_id = %s AND event = %s",
+            (event.action_id, event.event),
+        ).fetchone()
+        if not found:
+            append(conn, event)
 
 
 def row_hash(row: dict[str, Any]) -> str:

@@ -4,13 +4,18 @@ import psycopg
 import pytest
 
 from agent import store
-from agent.actions import NotAllowed, approve, reject, save_pending
+from agent.actions import NotAllowed, apply, decide, reject, save_pending
 from agent.audit import verify
 from agent.models import TicketPayload
 from agent.store import UnknownAction
 from agent.tools import WrongStatus, create_ticket
 
 RunTogether = Callable[..., list[object]]
+
+
+def approve(conn: psycopg.Connection, action: str, user: str) -> int:
+    decide(conn, action, user, "approved")
+    return apply(conn, action)
 
 
 def tickets(conn: psycopg.Connection) -> int:
