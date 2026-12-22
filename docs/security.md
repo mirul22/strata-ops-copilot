@@ -16,9 +16,9 @@ The order of work is in [plan.md](plan.md).
 | Answers that repeat the system prompt are blocked | Built | `rag/llm_answer.py` |
 | Injection questions in the eval set | Built | `eval/questions.jsonl` |
 | Secret scan before commit | Built | `.pre-commit-config.yaml` |
-| Approval gate, for tickets only | Planned, slice B | `agent/` |
-| Audit log with a hash chain | Planned, slice B | `agent/` |
-| Role looked up from seeded data, with no real login | Planned, slice B | `agent/` |
+| Approval gate, for tickets only | Built, not yet connected to a model or a command | `agent/` |
+| Audit log with a hash chain | Built | `agent/audit.py` |
+| Role looked up from seeded data, with no real login | Built | `agent/store.py` |
 | Step, time and token limits per run | Planned, slice B | `agent/` |
 | Agent scenarios | Planned, slice C | `eval/` |
 | IC and phone numbers removed before a translation call | Built | `rag/translate.py` |
@@ -71,8 +71,9 @@ every call, so a mistake in one service does not open access.
 
 ### Slice B: a role lookup, not a login
 
-The command takes a user id, such as `--as MGR01`, and looks up the role in a
-seeded `users` table. A role is never accepted from the command line. This
+The code takes a user id and looks up the role in a seeded `users` table. The
+command, with `--as MGR01`, comes in part B3. A role is never accepted from the
+command line. This
 shows that the role check works. It does not prove who is typing: anyone who
 can run the command can name the manager's id. Do not describe it as
 authentication.
@@ -100,8 +101,11 @@ Built today: `rag/redact.py` masks IC and phone numbers before an LLM call,
 and ingest masks them in messages before saving. The clean resident and
 contractor files still hold them, because the office needs them.
 
-Planned: the agent reads only the masked messages, and its checkpoints, logs
-and audit rows must hold no IC or phone number. In slice D the same code runs
+The approval tables and the audit log mask them too, in the summary, the reason and
+the user id (`agent/`).
+
+Planned: the agent reads only the masked messages, and its checkpoints and logs
+must hold no IC or phone number. In slice D the same code runs
 in `api`, before anything is written to logs or traces.
 
 | Item | Formats to catch | Replaced with |
@@ -129,8 +133,8 @@ slice B.
 
 ## Approval gate
 
-Planned. Slice B covers maintenance tickets from the command line. The other
-tools follow in slice D.
+Built for maintenance tickets in `agent/actions.py` and `agent/tools.py`, with no
+model or command in front of it yet. The other tools follow in slice D.
 
 The four draft tools (`create_or_triage_ticket`, `draft_notice`,
 `assign_contractor`, `schedule_booking`) only create pending actions.
@@ -164,22 +168,22 @@ manager approval.
 
 ## Audit log
 
-Planned for slice B. Every request for a write, and every approval, rejection
-or apply, adds a row. So does a message that led to no ticket, so a missed
-fault report can be found.
+Built in `agent/audit.py`. Every request for a write, and every approval, rejection
+or apply, adds a row. A message that led to no ticket will
+add one too, from part B3, so a missed fault report can be found.
 
 | Field | Content |
 |---|---|
 | `id` | Row number, with no gaps |
 | `at` | Timestamp |
-| `event` | `requested`, `approved`, `rejected`, `applied`, `apply_failed`, `denied`, `no_ticket` |
+| `event` | `requested`, `approved`, `rejected`, `applied`, `apply_failed`, `denied`. `no_ticket` comes in part B3 |
 | `action_id` | The pending action this row belongs to, if there is one |
 | `message_id` | The resident message that started it |
 | `tool` | Tool name, for example `draft_notice` |
 | `actor_id`, `actor_role` | Who did it, from the `users` table (slice B) or the token (slice D) |
-| `requested_by` | Who asked for the action, if different from `actor_id` |
+| `requested_by` | The resident whose message started it |
 | `unit_id` | Canonical unit id, if the action is about a unit |
-| `payload_before`, `payload_after` | The draft and any edits made by the approver, with PII redacted. Editing comes in slice D |
+| `payload` | The draft, with IC and phone numbers masked. Edits by the approver come in slice D |
 | `reason` | Rejection or denial reason, for example `role_not_allowed` |
 | `trace_id` | Links the row to the trace in Jaeger (slice D) |
 | `prev_hash`, `hash` | The hash of the row before, and of this row including `prev_hash` |
@@ -188,7 +192,8 @@ The audit log is append-only. No code edits or deletes rows, and a database
 trigger refuses it.
 
 Each row's hash covers the row before it, so a change or a deletion in the
-middle breaks the chain, and a command checks this. Two writers take turns by
+middle breaks the chain, and `verify` in `agent/audit.py` finds it. The command comes in
+part B3. Two writers take turns by
 holding a database lock until they commit.
 
 Limits, to state plainly:

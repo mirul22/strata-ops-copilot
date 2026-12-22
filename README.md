@@ -83,7 +83,11 @@ calling one document newer when nobody can tell.
 
 ## Not built yet
 
-An agent that drafts notices, sorts tickets and schedules bookings, with the
+An agent that drafts maintenance tickets from resident messages is in progress.
+The part that decides who may approve, creates each ticket once and keeps the audit
+log is built and tested in `agent/`. The model and the commands come next.
+
+Later, the agent also drafts notices, sorts tickets and schedules bookings, with the
 manager approving every change. The order of work is in
 [docs/plan.md](docs/plan.md), and the design is in
 [docs/architecture.md](docs/architecture.md) and
@@ -121,6 +125,10 @@ Checks:
 ```
 ruff format --check .
 ruff check .
-mypy data ingest rag eval
+mypy data ingest rag eval agent
 pytest
 ```
+
+The `agent` tests need Postgres running and `DATABASE_URL` in your shell or `.env`.
+They create a second database, `strata_test`, and never use the real one. Without
+`DATABASE_URL` they are skipped.

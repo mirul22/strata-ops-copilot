@@ -27,7 +27,7 @@ python_version = "3.12"
 strict = true
 
 [tool.pytest.ini_options]
-testpaths = ["data/tests", "ingest/tests", "rag/tests", "eval/tests"]
+testpaths = ["data/tests", "ingest/tests", "rag/tests", "eval/tests", "agent/tests"]
 
 [tool.setuptools.packages.find]
-include = ["data*", "ingest*", "rag*", "eval*"]
+include = ["data*", "ingest*", "rag*", "eval*", "agent*"]

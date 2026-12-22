@@ -23,7 +23,8 @@ A pull request without an agreed issue may be closed until there is one.
 ## Set up
 
 You need Python 3.12. You don't need an API key, Docker or a database for the
-checks. From the root of your fork, on Windows:
+checks. Without a database the `agent` tests are skipped, and the
+[README](README.md#run-it) says how to run them. From the root of your fork, on Windows:
 
 ```
 python -m venv .venv
@@ -40,7 +41,7 @@ Run these before you open the pull request:
 ```
 ruff format --check .
 ruff check .
-mypy data ingest rag eval
+mypy data ingest rag eval agent
 pytest
 ```
 

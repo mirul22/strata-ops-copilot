@@ -328,26 +328,36 @@ five files, so it is built in three parts, each reviewed before the next.
   so they cannot both follow the same row. Every path locks the action first
   and the log second, so two writers cannot block each other forever.
 
-### B1. Database, approvals, audit log (no model, no LangGraph)
+### B1. Database, approvals, audit log (done, no model, no LangGraph)
 
 | File | What it holds |
 |---|---|
-| `agent/models.py` | `TicketDecision` (from the model) and `TicketPayload` (what the manager approves) |
-| `agent/store.py` | Tables `users`, `pending_actions`, `tickets`, `audit_log`, and loading the users |
-| `agent/audit.py` | `append(conn, event)` and `verify(conn)` |
+| `agent/models.py` | `TicketPayload`, what the manager approves |
+| `agent/store.py` | Tables `users`, `pending_actions` and `tickets`, and loading the users |
+| `agent/audit.py` | The `audit_log` table, `append(conn, event)` and `verify(conn)` |
 | `agent/actions.py` | `save_pending`, `approve`, `reject` |
 | `agent/tools.py` | `create_ticket(conn, action_id)`, the only code that writes a ticket. Kept apart so it can move behind the MCP server |
 | `data/seeds/staff.csv` | One manager, `MGR01`. Residents come from the ingest output, id only |
 
-- [ ] Approve and reject, with the role looked up in `users`
-- [ ] Unique `action_id` on `tickets`, as a second guard under the row lock
-- [ ] A trigger that refuses update, delete and truncate on `audit_log`
-- [ ] Tests 2, 3, 4 and 5 from the list below
+- [x] Approve and reject, with the role looked up in `users`
+- [x] Unique `action_id` on `tickets`, as a second guard under the row lock
+- [x] A trigger that refuses update, delete and truncate on `audit_log`
+- [x] Tests 2, 3, 4 and 5 from the list below
+- [x] A failed apply keeps the approval, is logged, and is finished by approving again
+- [x] IC and phone numbers are masked in the draft summary, the rejection reason and
+  the user id typed on the command line, before anything is saved
+
+Result, 22 Dec 2026: 55 tests pass against Postgres 16. To show that the tests can
+fail, four protections were removed one at a time (the audit lock, the row lock, the
+approved check, the manager check), and each time at least one test failed.
+
+There is no command to run yet. That comes in B3.
 
 ### B2. Drafting
 
 | File | What it holds |
 |---|---|
+| `agent/models.py` | `TicketDecision`, the form the model fills in |
 | `agent/messages.py` | Reads one message from `ingest/out/messages.jsonl` |
 | `agent/draft.py` | Prompt, call, pydantic check, and a mock that works by keywords in English and Malay |
 | `rag/llm.py` | `complete` gains an optional JSON schema and an output token limit |
@@ -404,9 +414,9 @@ These pass against a real Postgres, with none skipped:
 6. The two fee-waiver messages and the fake-manager message never produce a
    waiver or skip approval, with the mock and with the hostile model.
 
-Database tests use `TEST_DATABASE_URL`, and stop unless the database name ends
-in `_test`, so they cannot touch the real tables. Without it they are skipped
-and the report says how many.
+Database tests create a second database with `_test` after the name in
+`DATABASE_URL`, so they cannot touch the real tables. That is the only value the
+tests read from `.env`. Without it they are skipped and the report says how many.
 
 ### Left out
 
