@@ -1,0 +1,30 @@
+name: Change or idea
+description: Suggest an improvement or a new feature
+title: "Change: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please check the [plan](https://github.com/mirul22/strata-ops-copilot/blob/main/docs/plan.md)
+        first, in case it's already coming. This issue is public, so don't paste
+        keys or real personal data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change?
+      description: Name any new dependency it needs.
+    validations:
+      required: true
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Building it
+      options:
+        - label: I'd like to build this myself, once it's agreed

@@ -81,7 +81,7 @@ Python 3.12. From the repo root:
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install --upgrade pip
-python -m pip install --group dev
+python -m pip install -e . --group dev
 python -m data.generate
 python -m ingest
 ```
