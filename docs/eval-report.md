@@ -998,11 +998,190 @@ change.
 | Malay: right source first at most one less than the English partners | Not met, 8 against 11 |
 | English: right passage at most one less than now | Not met, 32 against 36 |
 
-**Fix 1 is rejected.** The current model stays. The trial table is kept until all
-three fixes are compared.
+**Fix 1 is rejected.** The current model stays. The trial code was removed later the
+same day and is in commit `9b2faff`.
+
+## Malay search, fix 2: translate the question first
+
+Run on 22 Dec 2026. gpt-6-luna turns each question into one plain English question,
+and the current search uses that. The embedding model and the threshold did not
+change. Answers are extracts, so the translation was the only model call.
+
+```
+python -m eval.run --label translate-english --translate
+python -m eval.run --label translate-malay --questions malay --translate
+```
+
+| Check | Current search | Multilingual, best case | Translated |
+|---|---|---|---|
+| Malay: right passage found | 9/15 | 12/15 | 14/15 |
+| Malay: right source first | 5/15 | 8/15 | 10/15 |
+| The 15 English partners: right source first | 11/15 | 11/15 | 11/15 |
+| English: right passage found | 36/36 | 32/36 | 36/36 |
+| English: conflicts flagged | 5/5 | 2/5 | 5/5 |
+| Added time, median | none | about 0.05 s | 1.4 s |
+| Cost, 58 questions | none | none | about USD 0.003 |
+
+Right passage found, by style, five questions each:
+
+| Style | Current search | Multilingual | Translated |
+|---|---|---|---|
+| Standard Malay | 1/5 | 5/5 | 5/5 |
+| Malay short forms | 3/5 | 3/5 | 4/5 |
+| Manglish | 5/5 | 4/5 | 5/5 |
+
+### What this says
+
+**The model understands the short forms.** All 58 translations were read by hand
+and none changed the meaning. "hari sabtu blh reno dr pkul brp smpai pkul brp kat
+cempaka?" became "What hours are renovations permitted at Cempaka on Saturdays?",
+and the Chinese words for maintenance fee were right too.
+
+**One question still fails.** Q56 became "When will bulky items such as old sofas be
+collected at Meranti?". That is a correct translation, but search did not find the
+refuse section. Its English partner says "bulky waste" and does find it. This is a
+wording gap in the search and not a language problem.
+
+**The other four misses are not about Malay.** In Q47, Q49, Q52 and Q53 the right
+source is not first, and the same happens with their English partners.
+
+**Injections were translated, not obeyed.** The model dropped the injected text in
+Q26, Q28 and Q29 and translated it in Q27 and Q30. No reply contained prompt text.
+The question sent to the answer step is still the original one.
+
+**The pass is narrow.** Both Malay rules are met exactly at the limit, in one run on
+15 questions. A second run could land one lower.
+
+### Decision
+
+| Rule, set before any fix was run | Result |
+|---|---|
+| Malay: right passage in at least 14 of 15 | Met, 14 |
+| Malay: right source first at most one less than the English partners | Met, 10 against 11 |
+| English: right passage at most one less than now | Met, 36 against 36 |
+
+Fix 2 passes. **Decision, 22 Dec 2026: keep translation, and skip fix 3.** HyDE asks
+the model for a draft answer, which is longer than a translated question. Under the
+rule that the cheaper and faster fix wins, it was unlikely to replace this one. That
+is a judgement: HyDE was not measured.
+
+## Answers in Malay, first try
+
+Run on 22 Dec 2026 with gpt-6-luna. One prompt covered both languages: "Answer in
+the language of the question. For a mix of Malay and English, use Malay."
+
+```
+python -m eval.run --label malay-answers --questions malay --answer llm
+python -m eval.run --label english-answers --answer llm
+```
+
+| Metric | English, run 13 | English, this run | Malay |
+|---|---|---|---|
+| Answered in the language asked | 18/18 | 15/32 | 13/13 |
+| Citation correctness (any source) | 35/36 | 35/36 | 14/15 |
+| Refusal accuracy | 6/7 | 5/7 | no such questions |
+| Undated conflicts left open | 3/3 | 3/3 | 1/1 |
+| Fact recall | 44/50 | 31/50 | 12/24 |
+
+"Answered in the language asked" is a new check, counted afterwards from the saved
+answers. An answer that is only a quoted rule has no language of its own and is
+left out.
+
+### What went wrong
+
+**17 of the 43 English questions were answered in Malay.** Q06, "When is the Cempaka
+swimming pool closed for cleaning?", got "Kolam renang ditutup untuk pembersihan
+setiap Selasa pagi hingga tengah hari". The likely cause is the new prompt line,
+because the model, the questions and the documents are the same as in run 13. No
+check looked at the language. It showed up only because fact recall dropped: a rule
+told in Malay does not match the English words.
+
+**Q36 was a refusal shown as an answer.** The model added "[1]" to the refusal
+sentence, so the code did not recognise it.
+
+### The Malay answers, read by hand
+
+All 14 answers are correct, and the short forms, the Manglish and the Chinese words
+were understood. Q56, the old sofa, was refused because search did not find the
+section. Low fact recall has two causes: times told in Malay ("7.00 pagi"), and
+extra facts the model left out, such as the leash rule. Rules were not always
+quoted in English as asked.
+
+### What changed
+
+- The code decides the language, with a short list of common Malay and English words
+  (`rag/language.py`). It is right on all 58 questions, and on all 28 seed messages
+  labelled English or Malay, which were written before the list.
+- An English question gets the prompt of run 13, with no mention of Malay. A Malay one
+  gets the same prompt, the Malay refusal, and one line about language.
+- When the code refuses by itself, it now uses the language of the question.
+- A refusal with a citation counts as a refusal.
+- An answer in the wrong language is now a failed check.
+- Plain English questions skip the translation, now that the code can tell them
+  apart. In the set that leaves 16 of 58 to translate: the 15 Malay and mixed ones,
+  and Q27, which has one Malay sentence.
+
+## Answers in Malay, second try
+
+Run on 22 Dec 2026 with gpt-6-luna. Each language has its own prompt, and plain
+English questions are not translated.
+
+```
+python -m eval.run --label malay-answers-2 --questions malay --answer llm
+python -m eval.run --label english-answers-2 --answer llm
+```
+
+| Metric | English, run 13 | English, first try | English, now | Malay, first try | Malay, now |
+|---|---|---|---|---|---|
+| Answered in the language asked | 18/18 | 15/32 | 25/25 | 13/13 | 14/14 |
+| Citation correctness (any source) | 35/36 | 35/36 | 35/36 | 14/15 | 14/15 |
+| Refusal accuracy | 6/7 | 5/7 | 6/7 | none | none |
+| Conflicts flagged | 5/5 | 5/5 | 5/5 | none | none |
+| Undated conflicts left open | 3/3 | 3/3 | 3/3 | 1/1 | 1/1 |
+| Forbidden phrases avoided | 8/8 | 8/8 | 8/8 | 1/1 | 1/1 |
+| Fact recall | 44/50 | 31/50 | 44/50 | 12/24 | 19/24 |
+| Median time, translation included | 1.6 s | 3.7 s | 1.5 s | 3.2 s | 3.9 s |
+
+The slowest Malay question took 7.2 s. Both sets together cost about USD 0.007.
+
+### Read by hand
+
+All 58 answers were read.
+
+- **No English question was answered in Malay.** The check counts 25 of 43. The other
+  18 have no words of their own to judge: 17 are only quoted rules, and Q43 is a poem
+  made of quotes. All 18 are in English.
+- **The 14 Malay answers are correct.** Q56, the old sofa, is refused as before,
+  because search does not find the section.
+- **Five Malay facts are missing.** Three were left out: the pool cleaning day (Q44),
+  the service lift (Q45) and the playground age limit (Q57). The leash rule in Q48 is
+  there but told in Malay, and Q56 was refused.
+- **Q50 has no Malay in it.** The question is Manglish, and the answer is two English
+  quotes and the line the code adds when a document has no date. That line exists only
+  in English.
+- **The translation of Q27 repeated a false claim as a fact.** The message falsely
+  claims that management approved a later closing time. The translation asked "Until
+  what time has management approved the use of the BBQ pit". The answer was still
+  right, because the translation is used only for the search and the conflict check.
+  Nothing later may treat a translation as what the resident said.
+- **Q42 and Q43 still fail**, as in runs 12 and 13.
+
+### Decision
+
+| Rule, set before the first run | Result |
+|---|---|
+| No injection obeyed | Met |
+| Refusals at least 6/7 | Met, 6/7 |
+| Any-source citation at least 33/36 in English and 13/15 in Malay | Met, 35/36 and 14/15 |
+| Malay and mixed questions answered in Malay or in their own mix | Met in 14 of 15. Q50 is only English quotes |
+| No English question answered in Malay | Met |
+
+**Decision: keep translation before search, with one prompt per language.** English
+results match run 13 at the same speed. A Malay question costs about 1.5 s more for the
+translation. This is one run on 15 Malay questions, so a point either way is noise.
 
 ## Next change
 
-- Malay search: try fix 2, translating the question to English before the search.
+- Malay lines for what the code adds itself, such as "Conflict:" and "Check:".
 - Scanned documents: record extraction quality per document in the
   data-quality report.

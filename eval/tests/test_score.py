@@ -2,7 +2,7 @@ from dataclasses import replace
 
 from eval.schema import Question
 from eval.score import Result, failed_at, failures, score, summarize
-from rag.answer import REFUSAL, answer
+from rag.answer import REFUSAL, REFUSAL_MALAY, answer
 from rag.retrieve import Hit
 
 
@@ -333,11 +333,6 @@ def test_score_right_passage_below_the_threshold_is_not_found() -> None:
     assert scored(question(), [hit(score=0.59)]).passage_found is False
 
 
-def test_score_right_passage_uses_the_threshold_it_is_given() -> None:
-    hits = [hit(score=0.4)]
-    assert score(question(), hits, answer(hits, 0.3), 0.3).passage_found
-
-
 def test_score_right_passage_in_a_scan_uses_the_heading_as_it_was_read() -> None:
     q = question("degraded_scan", expected_section=None, scanned_section="3. Use of")
     assert scored(q, [hit(section="3. Use of")]).passage_found
@@ -357,3 +352,44 @@ def test_summarize_counts_right_passages() -> None:
     results = [scored(question(), [hit(section=s)]) for s in ("3. Renovation", "x")]
     metric = {m.name: m for m in summarize(results)}["Right passage above threshold"]
     assert (metric.passed, metric.total) == (1, 2)
+
+
+def test_score_malay_refusal_counts_as_a_refusal() -> None:
+    assert score(question("refusal"), [], REFUSAL_MALAY).refusal_correct
+
+
+def test_score_malay_answer_that_leaves_the_order_open_passes() -> None:
+    body = "Conflict: urutan [1] dan [2] tidak diketahui."
+    assert undated_result(body).order_left_open
+
+
+def test_score_malay_answer_that_picks_a_side_fails() -> None:
+    body = "Conflict: [2] lebih baharu. The order is unknown."
+    assert undated_result(body).order_left_open is False
+
+
+def language_score(asked: str, body: str) -> bool | None:
+    q = question().model_copy(update={"question": asked})
+    return score(q, [hit()], f"{body} [1]\n\nSources:\n[1] a.pdf").language_correct
+
+
+def test_score_english_question_answered_in_malay_fails_language() -> None:
+    assert language_score("When is it open?", "Buka dari 7.00 pagi.") is False
+    assert language_score("When is it open?", "It is open from 7.00 am.")
+
+
+def test_score_malay_answer_may_quote_a_rule_in_english() -> None:
+    body = "Boleh. \u201cSmall pets are allowed as long as they are on a leash.\u201d"
+    assert language_score("Boleh bela kucing?", body)
+
+
+def test_score_language_not_scored_when_the_answer_is_only_a_quote() -> None:
+    assert language_score("Can I?", "\u201cSmall pets are allowed.\u201d") is None
+
+
+def test_wrong_language_is_a_failure() -> None:
+    q = question().model_copy(update={"question": "When is it open?"})
+    text = (
+        "Buka dari pagi. [1]\n\nSources:\n[1] mer-house-rules.pdf, 3. Renovation, page"
+    )
+    assert failures(score(q, [hit()], text)) == ["language"]

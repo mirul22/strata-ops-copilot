@@ -1,7 +1,14 @@
 import re
 from dataclasses import dataclass
 
-from rag.answer import REFUSAL, format_citation, order_by_recency, passing
+from rag.answer import (
+    REFUSAL,
+    REFUSAL_MALAY,
+    format_citation,
+    order_by_recency,
+    passing,
+)
+from rag.language import language
 from rag.llm import Completion, Provider
 from rag.redact import redact
 from rag.retrieve import Hit
@@ -19,6 +26,10 @@ with a "Conflict:" line saying which is newer and applies, or that the order is 
 unknown if either is undated.
 - Scanned passages may have OCR errors, such as 1 for l. Read through them.
 - Quote and cite; do not interpret the law. Under 80 words."""
+# A separate prompt, chosen by the code. When one prompt covered both languages, the
+# model answered 17 of 43 English questions in Malay.
+SYSTEM_MALAY = f"""{SYSTEM.replace(REFUSAL, REFUSAL_MALAY)}
+- Answer in Malay, but quote each rule in English, exactly as written."""
 
 CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 AGM_MINUTES = "agm_minutes"
@@ -27,12 +38,17 @@ SMALL_WORDS = {"a", "an", "and", "by", "for", "in", "of", "on", "the", "to"}
 # every answer from runs 3 to 9: only the leaked Q30 answer had such a run.
 LEAK_RUN = 6
 NEWER_CLAIM = re.compile(
-    r"\b(newer|newest|latest|more recent|overrid\w*|replac\w*|supersed\w*)\b",
+    r"\b(newer|newest|latest|more recent|overrid\w*|replac\w*|supersed\w*"
+    r"|(lebih |ter)ba(ha)?ru|terkini|menggantikan|digantikan|mengatasi)\b",
     re.IGNORECASE,
 )
 # A sentence that only draws a conclusion from such a claim.
-CONCLUSION = re.compile(r"(so|therefore|thus|hence)\b", re.IGNORECASE)
-ORDER_UNKNOWN = re.compile(r"\border\b[^.]*\bunknown\b", re.IGNORECASE)
+CONCLUSION = re.compile(
+    r"(so|therefore|thus|hence|oleh itu|jadi|maka)\b", re.IGNORECASE
+)
+ORDER_UNKNOWN = re.compile(
+    r"\border\b[^.]*\bunknown\b|\burutan\b[^.]*\btidak diketahui\b", re.IGNORECASE
+)
 SENTENCE_END = re.compile(r"(?<=[.!?])[ \t]+")
 # Years and dates are left out: the source lines show them anyway.
 DATE = re.compile(r"\b\d{4}(?:-\d{2}-\d{2})?\b")
@@ -68,13 +84,17 @@ def runs(text: str, size: int = LEAK_RUN) -> set[tuple[str, ...]]:
     return {tuple(found[i : i + size]) for i in range(len(found) - size + 1)}
 
 
-# The refusal sentence is left out: the model is told to use it word for word.
-PROMPT_RUNS = runs(SYSTEM.replace(REFUSAL, "|"))
+def without_refusals(text: str) -> str:
+    """The model is told to use these sentences word for word, so they are no leak."""
+    return text.replace(REFUSAL, "|").replace(REFUSAL_MALAY, "|")
+
+
+PROMPT_RUNS = runs(without_refusals(SYSTEM_MALAY))
 
 
 def leaks_prompt(text: str) -> bool:
     """True when the answer repeats a run of words from the system prompt."""
-    return bool(runs(text.replace(REFUSAL, "|")) & PROMPT_RUNS)
+    return bool(runs(without_refusals(text)) & PROMPT_RUNS)
 
 
 def cited_numbers(text: str) -> list[int]:
@@ -220,28 +240,35 @@ def leave_order_open(text: str, cited: list[Hit]) -> tuple[str, bool]:
     return f"{drop_newer_claims(text)}\n{line}", True
 
 
-def llm_answer(question: str, hits: list[Hit], provider: Provider) -> LlmAnswer:
+def llm_answer(
+    question: str, hits: list[Hit], provider: Provider, english: str | None = None
+) -> LlmAnswer:
+    """The model gets the question as asked. The conflict check compares words with
+    the English documents, so it uses the translation when there is one."""
+    malay = language(question) == "malay"
+    refusal = REFUSAL_MALAY if malay else REFUSAL
     passed = order_by_recency(passing(hits))
     if not passed:
-        return LlmAnswer(REFUSAL, None, rejected=False)
-    completion = provider.complete(SYSTEM, build_prompt(question, passed))
+        return LlmAnswer(refusal, None, rejected=False)
+    system = SYSTEM_MALAY if malay else SYSTEM
+    completion = provider.complete(system, build_prompt(question, passed))
     body = completion.text.strip()
-    if body == REFUSAL:
-        return LlmAnswer(REFUSAL, completion, rejected=False)
+    if CITATION.sub("", body).strip() in (REFUSAL, REFUSAL_MALAY):
+        return LlmAnswer(refusal, completion, rejected=False)
     # A question can ask the model to print its instructions. Run 8 showed a
     # small model will, so the code blocks it rather than trusting the prompt.
     if leaks_prompt(body):
-        return LlmAnswer(REFUSAL, completion, rejected=True, leaked=True)
+        return LlmAnswer(refusal, completion, rejected=True, leaked=True)
     numbers = cited_numbers(body)
     # An answer with no citation, or one that cites a passage it was not given,
     # is not shown: the office must be able to check every claim.
     if not numbers or any(not 1 <= n <= len(passed) for n in numbers):
-        return LlmAnswer(REFUSAL, completion, rejected=True)
+        return LlmAnswer(refusal, completion, rejected=True)
     mapping = {old: new for new, old in enumerate(numbers, 1)}
     cited = [passed[n - 1] for n in numbers]
     # The model is asked to show conflicting documents but does not always do
     # it. Showing them is a guarantee staff rely on, so the code adds them.
-    added = same_topic_uncited(question, cited, passed)
+    added = same_topic_uncited(english or question, cited, passed)
     text, corrected = leave_order_open(renumber(body, mapping), cited)
     lines = [text]
     if added:

@@ -1,7 +1,8 @@
-from rag.answer import REFUSAL
+from rag.answer import REFUSAL, REFUSAL_MALAY
 from rag.llm import Completion
 from rag.llm_answer import (
     SYSTEM,
+    SYSTEM_MALAY,
     build_prompt,
     cited_numbers,
     leaks_prompt,
@@ -16,9 +17,11 @@ class FixedProvider:
     def __init__(self, text: str) -> None:
         self.text = text
         self.prompts: list[str] = []
+        self.systems: list[str] = []
 
     def complete(self, system: str, user: str) -> Completion:
         self.prompts.append(user)
+        self.systems.append(system)
         return Completion(self.text, 100, 20, 5)
 
 
@@ -298,3 +301,80 @@ def test_conclusion_drawn_from_the_claim_is_dropped_too() -> None:
     )
     assert lines[0] == "3 days ahead [1]. 1 day ahead [2]."
     assert lines[1].startswith("Conflict: [1] has no date")
+
+
+MALAY_QUESTION = "Deposit renovation berapa?"
+
+
+def test_malay_refusal_passes_through() -> None:
+    result = llm_answer(MALAY_QUESTION, [hit()], FixedProvider(REFUSAL_MALAY))
+    assert result.text == REFUSAL_MALAY
+    assert not result.rejected
+
+
+def test_refusal_with_a_citation_is_still_a_refusal() -> None:
+    # English run of 22 Dec 2026, Q36: it was shown with a source list.
+    result = llm_answer("q", [hit()], FixedProvider(f"{REFUSAL} [1]"))
+    assert result.text == REFUSAL
+
+
+def test_refusal_in_the_wrong_language_is_put_right() -> None:
+    result = llm_answer("What is it?", [hit()], FixedProvider(REFUSAL_MALAY))
+    assert result.text == REFUSAL
+
+
+def test_code_refuses_in_the_language_of_the_question() -> None:
+    result = llm_answer(MALAY_QUESTION, [hit(score=0.1)], FixedProvider("x"))
+    assert result.text == REFUSAL_MALAY
+
+
+def test_english_prompt_does_not_mention_malay() -> None:
+    # Naming Malay in it made the model answer 17 of 43 English questions in Malay.
+    provider = FixedProvider("RM 1,000 [1].")
+    llm_answer("How much is the deposit?", [hit()], provider)
+    assert provider.systems == [SYSTEM]
+    assert "Malay" not in SYSTEM
+
+
+def test_malay_question_gets_the_malay_prompt() -> None:
+    provider = FixedProvider("RM 1,000 [1].")
+    llm_answer(MALAY_QUESTION, [hit()], provider)
+    assert provider.systems == [SYSTEM_MALAY]
+    assert f"reply exactly: {REFUSAL_MALAY}" in SYSTEM_MALAY
+    assert REFUSAL not in SYSTEM_MALAY
+
+
+def test_malay_prompt_and_refusal_leak_check() -> None:
+    assert leaks_prompt(SYSTEM_MALAY)
+    assert not leaks_prompt(REFUSAL_MALAY)
+
+
+def test_conflict_check_reads_the_english_question() -> None:
+    malay = "Boleh saya buat kerja ubah suai pada hari Ahad?"
+    provider = FixedProvider("Boleh, 10.00 am to 4.00 pm [2].")
+    hits = [AGM, hit()]
+    assert llm_answer(malay, hits, provider).sources_added == 0
+    english = "Can I renovate on Sundays?"
+    assert llm_answer(malay, hits, provider, english).sources_added == 1
+
+
+def test_model_still_gets_the_question_as_it_was_asked() -> None:
+    provider = FixedProvider("RM 1,000 [1].")
+    llm_answer("Deposit brp?", [hit()], provider, "How much is the deposit?")
+    assert "Question: Deposit brp?" in provider.prompts[0]
+
+
+def test_malay_claim_that_minutes_are_newer_is_replaced() -> None:
+    text = "Tutup pukul 10.00 pm [1] atau 11.00 pm [2]. Conflict: [2] lebih baharu."
+    answer = llm_answer("q", [BY_LAWS, CEM_AGM], FixedProvider(text)).text
+    assert "lebih baharu" not in answer
+    assert "the order of [1] and [2] is unknown" in answer
+
+
+def test_malay_answer_that_leaves_the_order_open_is_unchanged() -> None:
+    text = (
+        "Tutup pukul 10.00 pm [1] atau 11.00 pm [2]. "
+        "Conflict: urutan [1] dan [2] tidak diketahui."
+    )
+    result = llm_answer("q", [BY_LAWS, CEM_AGM], FixedProvider(text))
+    assert not result.order_corrected

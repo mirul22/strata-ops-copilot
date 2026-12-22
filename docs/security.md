@@ -21,7 +21,7 @@ The order of work is in [plan.md](plan.md).
 | Role looked up from seeded data, with no real login | Planned, slice B | `agent/` |
 | Step, time and token limits per run | Planned, slice B | `agent/` |
 | Agent scenarios | Planned, slice C | `eval/` |
-| Questions redacted before a translation or HyDE call, if either is used | Planned, slice A2 | `rag/` |
+| IC and phone numbers removed before a translation call | Built | `rag/translate.py` |
 | Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
 | Signed tokens | Planned, slice D | `services/api/` |
 | Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |

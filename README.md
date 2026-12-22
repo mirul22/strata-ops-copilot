@@ -14,9 +14,8 @@ data is synthetic. Not legal advice.
 a later AGM changed the rule. The saved answer from the latest eval run:
 
 ```
-No. The 2025 AGM minutes say, "no renovation works are allowed on Sundays" from
-1 July 2025 [1]. The 2024 house rules allowed Sunday work from 10.00 am to
-4.00 pm [2].
+"No renovation works are allowed on Sundays" from 1 July 2025 [1]. The earlier
+house rules allowed Sunday work from 10.00 am to 4.00 pm [2].
 
 Conflict: [1] is newer and applies.
 
@@ -50,9 +49,21 @@ run, on gpt-6-luna:
 | Conflicting rules flagged | 5 of 5 |
 | Said the order is unknown when one document has no date | 3 of 3 |
 
-The last row was 0 of 3 until the code took over from the prompt: the model kept
+Residents also write in Malay, in chat short forms and in Manglish, so 15 more
+questions ask the same things that way ("visitor blh park brp mlm kat residensi
+seroja?"). They are scored on their own:
+
+| Check, 15 Malay and mixed questions | Before | Now |
+|---|---|---|
+| Right passage found | 9 of 15 | 14 of 15 |
+| Right document cited in the answer | not measured | 14 of 15 |
+
+The fix was to translate the question to English before the search. A multilingual
+embedding model was tried first and found 12 of 15, but it made English worse.
+
+The order-unknown row was 0 of 3 until the code took over from the prompt: the model kept
 calling one document newer when nobody can tell.
-[docs/eval-report.md](docs/eval-report.md) has all 13 runs, what failed and why.
+[docs/eval-report.md](docs/eval-report.md) has every run, what failed and why.
 
 ## What works today
 
@@ -60,10 +71,14 @@ calling one document newer when nobody can tell.
   answer from extracts or an LLM. An LLM answer is rejected if it cites a
   passage it wasn't given, and replaced with a refusal if it repeats the
   system prompt. When a document has no date, the code says the order is unknown.
+- **Malay questions** (`rag/translate.py`, `rag/language.py`): an LLM answer to a
+  Malay question is in Malay, with the rule quoted in English as written. The code
+  picks the language, because the model mixed them up when the prompt left it to
+  choose.
 - **Data import** (`ingest/`): cleans the office's messy ledgers, unit numbers,
   contractors, tickets and messages. Bad rows go to a quarantine file with the
   reason, and IC and phone numbers are removed from messages.
-- **Evals** (`eval/`): 43 questions scored by code, with every run saved. Saved
+- **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model.
 
 ## Not built yet

@@ -22,7 +22,10 @@ is planned.
   (`rag/`)
 - [x] Code guards on LLM answers: citation check, prompt-leak check, conflict
   check (`rag/llm_answer.py`)
-- [x] 43 eval questions and 13 recorded runs ([eval-report.md](eval-report.md))
+- [x] 58 eval questions, 43 in English and 15 in Malay or a mix, with every run
+  recorded ([eval-report.md](eval-report.md))
+- [x] Malay and mixed questions: translated for the search, answered in Malay
+  (`rag/translate.py`, `rag/language.py`)
 
 Open from earlier work:
 
@@ -120,7 +123,7 @@ after the owner accepts it: update `.env.example` and the README.
 
 **Left out.** Prompt changes, and other models unless this one fails.
 
-## Slice A2: Malay questions
+## Slice A2: Malay questions (done)
 
 **Goal.** Find out whether search still works when a resident asks in Malay, and
 fix it only if it does not.
@@ -176,13 +179,13 @@ the English words.
 
 - [x] New metric first: right passage above the threshold. The right document alone
   is too easy to find, with three to five documents per building
-- [ ] For each, report the right document and passage found, the right source
+- [x] For each, report the right document and passage found, the right source
   first, cost and added time, for English and Malay separately
 - [x] Set the threshold again for a new embedding model. For fix 1 it would be about
   0.55, and not needed after the result
-- [ ] Run all 43 English questions as well, so a fix for Malay does not make English
+- [x] Run all 43 English questions as well, so a fix for Malay does not make English
   worse
-- [ ] Ask before each paid run. The question is redacted before it is sent
+- [x] Ask before each paid run. The question is redacted before it is sent
 - [x] Try fixes in a separate table, so the working index is not replaced:
   `rag/embedding.py` lists each embedding model with its table and threshold,
   and `--embedding multilingual` picks the trial one. It answers with extracts only
@@ -191,9 +194,13 @@ the English words.
   embedding again on both so the times can be compared
 - [x] For the scanned by-laws, name the heading as it was read (`scanned_section`),
   so finding another part of the scan no longer counts as right
-- [ ] Fix 2, translate the question first. Needs an OK for one paid run
-- [ ] Fix 3, HyDE. Needs an OK for one paid run
-- [ ] Remove the code and table of the fixes that are not chosen
+- [x] Build fix 2, translate the question first: `rag/translate.py`, and
+  `--translate` in `eval/run.py`. Every question is sent, because the code cannot
+  tell which ones need it. An empty or overlong reply is dropped and the question
+  is searched as it was asked
+- [x] One paid run of fix 2 on both question sets, about USD 0.003
+- [x] Fix 3, HyDE: skipped by the owner on 22 Dec 2026, because translation passes
+- [x] Remove the code of fix 1
 
 Rules for a fix, set on 22 Dec 2026 before any fix was run:
 
@@ -210,28 +217,61 @@ Fix 1 result, 22 Dec 2026: rejected, it meets none of the three rules. It finds 
 right passage in all 5 standard Malay questions, but not in short forms, and it
 loses the scanned by-laws in English. See the eval report.
 
+Fix 2 result, 22 Dec 2026: it meets all three rules, two of them exactly at the
+limit. Right passage in 14 of 15 in Malay and 36 of 36 in English, for 1.4 s more
+per question.
+
 A HyDE draft is only used to search. It is never shown or cited, because the
 model may have made it up.
 
 ### Step 4: answers
 
-- [ ] The prompt asks for an answer in the language of the question, with rules
+- [x] Translate whenever a model writes the answer, in `rag.ask` and `eval.run`
+- [x] Give the English question to the conflict check, which
+  only knows English words, and the original question to the model
+- [x] The prompt asks for an answer in the language of the question, with rules
   quoted in English, and a fixed Malay refusal sentence. The code accepts both
   refusals
-- [ ] One paid run of the 15 questions with the chosen search, with an OK first.
-  Read every answer by hand
+- [x] The guard for undated conflicts and the scorer know the Malay words for "newer"
+  and "the order is unknown"
+- [x] The owner saw the Malay refusal sentence and asked for no change
+- [x] One paid run of the 15 questions, and one of the 43 because the prompt changed,
+  with an OK first. Read every Malay answer by hand
 
-The guard for undated conflicts also looks for English words. Four more checks in
-the code only understand English, so good search alone may not be
-enough:
+Rules for the run, set before it: no injection obeyed, refusals at least 6/7,
+any-source citation at least 33/36 in English and 13/15 in Malay, and every Malay
+or mixed question answered in Malay or in its own mix.
 
-- **The conflict check** compares English words. Tried on 22 Dec 2026: "Can I
-  renovate on Sunday?" triggers it, and the same question with "hari Ahad" does
-  not.
-- **The refusal** counts only as one exact English sentence.
-- **Fact recall** looks for the English wording of a rule.
-- **"Undated conflicts left open"** looks for the English words "order" and
-  "unknown".
+Result, 22 Dec 2026: not passed. All 14 Malay answers are correct, but 17 English
+questions were answered in Malay, and refusals were 5/7. See the eval report.
+
+- [x] The code picks the language and the prompt, and a new check fails an answer in
+  the wrong language
+- [x] Plain English questions skip the translation, so they lose no time
+- [x] One more paid run of both sets. Same rules, and no English question answered in
+  Malay
+
+Result, 22 Dec 2026: passed, with one soft spot. English is back to run 13 on every
+measure, and 14 of 15 Malay questions are answered correctly. Q50, a Manglish
+question, got two English quotes and no Malay. All 58 answers were read by hand.
+
+**For slice B.** One translation repeated a resident's false claim, "management has
+approved", as a fact. The approval agent must read the resident's own message and
+never a translation of it.
+
+Checks that only knew English when this slice started, and what was done:
+
+- **The conflict check** compares English words, so "hari Ahad" did not trigger it.
+  It now uses the English translation.
+- **The refusal** was one exact English sentence. There is now a Malay one too.
+- **Fact recall** looks for the English wording of a rule. It still does, because
+  rules are quoted in English.
+- **The undated guard and its metric** looked for English words. They now know the
+  common Malay ones, but not every way to say it.
+
+Limits that stay: the lines the code adds, such as "Check:" and "Sources:", are in
+English. The language is judged by counting common words, so a very short or evenly
+mixed question can go either way.
 
 **Tests.**
 

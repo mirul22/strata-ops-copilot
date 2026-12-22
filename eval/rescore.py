@@ -29,6 +29,10 @@ MEASURED = (
     "above_threshold",
     "passage_found",
     "search_ms",
+    "search_text",
+    "rewrite_input_tokens",
+    "rewrite_output_tokens",
+    "rewrite_ms",
 )
 
 

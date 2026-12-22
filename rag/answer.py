@@ -1,12 +1,14 @@
-from rag.embedding import DEFAULT
 from rag.retrieve import Hit
 
-THRESHOLD = DEFAULT.threshold
+# Off-topic questions topped out near 0.47 and on-topic ones started at 0.65
+# (bge-small, 12 documents), so 0.60 sits in the gap.
+THRESHOLD = 0.60
 # A newer document only leads when it scores this close to the best hit, so a
 # newer but unrelated chunk cannot win.
 NEAR_TIE = 0.05
 LEAD_WORDS = 80
 REFUSAL = "I could not find this in the documents."
+REFUSAL_MALAY = "Saya tidak menemui maklumat ini dalam dokumen."
 
 
 def passing(hits: list[Hit], threshold: float = THRESHOLD) -> list[Hit]:

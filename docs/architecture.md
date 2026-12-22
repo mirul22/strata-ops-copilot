@@ -16,8 +16,8 @@ UI yet.
 | `data/generate/` | `python -m data.generate` | Writes the synthetic office files, with planted problems |
 | `ingest/` | `python -m ingest` | Cleans the files, quarantines bad rows, removes IC and phone numbers from messages, writes a data-quality report. Output is files, not database tables |
 | `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
-| `eval/` | `python -m eval.run` | Scores 43 questions and saves each run |
-| `db` | `docker compose up -d` | Postgres with pgvector. Holds `doc_chunks`, plus `doc_chunks_multilingual` while that embedding is on trial |
+| `eval/` | `python -m eval.run` | Scores 43 English or 15 Malay questions and saves each run |
+| `db` | `docker compose up -d` | Postgres with pgvector. Holds one table, `doc_chunks` |
 
 Document embeddings run locally with fastembed (`BAAI/bge-small-en-v1.5`), so
 indexing needs no API key. Answers come from OpenAI, or from the mock provider
@@ -31,15 +31,25 @@ flowchart LR
     ask -->|redacted prompt| llm[OpenAI or mock]
 ```
 
-## Planned next: Malay questions (slice A2)
+### Questions in Malay
 
-The embedding model is English-only and the rule documents are in English.
-Slice A2 first measures how well Malay questions find the right passage. Only if
-search is worse will it compare a multilingual embedding model, translating the
-question first, and HyDE (searching with an answer drafted by the model). None of
-these is chosen yet.
+The embedding model and the rule documents are in English. When a model writes the
+answer, `rag/translate.py` first asks it for the question in plain English. The
+search and the conflict check use that English question. The model that answers
+gets the question as it was asked. `rag/language.py` decides between English and
+Malay by counting common words, and picks the prompt and the refusal sentence. Rules
+are quoted in English.
 
-## Planned after that: approval agent (slice B)
+Plain English questions skip the translation. One common Malay word or a Chinese
+character is enough to send the question, because a needless translation costs about
+1.4 s, and a missed one can cost the answer. Extracts do not use a model, so they
+are searched with the question as it was asked.
+
+Three fixes were planned. A multilingual embedding model was tried and rejected,
+and HyDE (searching with an answer drafted by the model) was skipped because
+translation already passed. See [eval-report.md](eval-report.md).
+
+## Planned next: approval agent (slice B)
 
 One Python process on the command line, using the same Postgres. It reads one
 cleaned resident message and drafts a maintenance ticket. The manager approves

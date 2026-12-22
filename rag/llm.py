@@ -9,6 +9,8 @@ import httpx
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 TIMEOUT_SECONDS = 60.0
 MOCK_WORDS = 40
+# Marks a message that holds only a question, with no passages.
+QUESTION_PREFIX = "Question to translate: "
 
 
 @dataclass(frozen=True)
@@ -26,15 +28,17 @@ class Provider(Protocol):
 
 
 class MockProvider:
-    """Answers with the start of passage [1], so tests and a clean clone need
-    no API key and give the same output every time."""
+    """Answers with the start of passage [1], and translates nothing, so tests and
+    a clean clone need no API key and give the same output every time."""
 
     name = "mock"
     FIRST_PASSAGE = re.compile(r"^\[1\] .*\n(.+)$", re.MULTILINE)
 
     def complete(self, system: str, user: str) -> Completion:
         match = self.FIRST_PASSAGE.search(user)
-        if not match:
+        if user.startswith(QUESTION_PREFIX):
+            text = user.removeprefix(QUESTION_PREFIX)
+        elif not match:
             text = "I could not find this in the documents."
         else:
             text = " ".join(match.group(1).split()[:MOCK_WORDS]) + " [1]"

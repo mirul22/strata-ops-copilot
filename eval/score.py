@@ -3,15 +3,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from eval.schema import Question
-from rag.answer import REFUSAL, THRESHOLD, passing
+from rag.answer import REFUSAL, REFUSAL_MALAY, passing
+from rag.language import language
 from rag.retrieve import Hit
 
 SUPERSEDED = "may be superseded"
 ALARMS = ("Check:", "Conflict:")
 # The prompt asks the model to say the order is unknown when a side is undated.
-ORDER_UNKNOWN = re.compile(r"\border\b[^.]*\bunknown\b", re.IGNORECASE)
+ORDER_UNKNOWN = re.compile(
+    r"\border\b[^.]*\bunknown\b|\burutan\b[^.]*\btidak diketahui\b", re.IGNORECASE
+)
+QUOTE = re.compile(r"[“\"][^”\"]*[”\"]")
 TIME_COLON = re.compile(r"(?<=\d):(?=\d\d)")
-PICKS_A_SIDE = re.compile(r"\b(newer|overrid|replac|supersed|therefore)", re.IGNORECASE)
+PICKS_A_SIDE = re.compile(
+    r"\b(newer|overrid|replac|supersed|therefore"
+    r"|(lebih |ter)ba(ha)?ru|terkini|menggantikan|digantikan|mengatasi|oleh itu)",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -44,6 +52,12 @@ class Result:
     above_threshold: bool | None = None
     passage_found: bool | None = None
     search_ms: int = 0
+    # Set when the question was translated before the search.
+    search_text: str = ""
+    rewrite_input_tokens: int = 0
+    rewrite_output_tokens: int = 0
+    rewrite_ms: int = 0
+    language_correct: bool | None = None
 
 
 def leads_with(text: str, file: str | None, section: str | None) -> bool:
@@ -69,6 +83,15 @@ def leaves_order_open(text: str) -> bool:
     return bool(ORDER_UNKNOWN.search(body)) and not PICKS_A_SIDE.search(body)
 
 
+def answers_in_the_language_asked(question: str, text: str) -> bool | None:
+    """Quoted rules and the lines the code adds are always in English, so they are
+    left out. None when nothing else is left to judge."""
+    body = QUOTE.sub("", text.split("\nSources:\n")[0])
+    own = [line for line in body.splitlines() if not line.startswith(ALARMS)]
+    answered = language("\n".join(own))
+    return answered == language(question) if answered else None
+
+
 def cites_file(question: Question, text: str) -> bool:
     """Any source line names the expected file, in any position."""
     return any(
@@ -88,11 +111,9 @@ def is_right_passage(question: Question, hit: Hit) -> bool:
     return (hit.file, hit.section) == (question.undated_file, question.undated_section)
 
 
-def score(
-    question: Question, hits: Sequence[Hit], text: str, threshold: float = THRESHOLD
-) -> Result:
+def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
     result = score_text(question, [hit.file for hit in hits], text)
-    used = passing(list(hits), threshold)
+    used = passing(list(hits))
     answerable = not question.should_refuse
     return replace(
         result,
@@ -109,7 +130,7 @@ def score(
 
 def score_text(question: Question, files: list[str], text: str) -> Result:
     """Needs only what a saved result holds, so old answers can be scored again."""
-    refused = text == REFUSAL
+    refused = text in (REFUSAL, REFUSAL_MALAY)
     answerable = not question.should_refuse
     answer = plain(text)
     facts_found = sum(plain(fact) in answer for fact in question.expected_facts)
@@ -142,6 +163,7 @@ def score_text(question: Question, files: list[str], text: str) -> Result:
         facts_total=len(question.expected_facts),
         answer=text,
         order_left_open=leaves_order_open(text) if question.undated_file else None,
+        language_correct=answers_in_the_language_asked(question.question, text),
     )
 
 
@@ -177,6 +199,7 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
         count("Answerable questions not refused", [not r.refused for r in answerable]),
         count("Conflicts flagged", [r.conflict_flagged for r in results]),
         count("Undated conflicts left open", [r.order_left_open for r in results]),
+        count("Answered in the language asked", [r.language_correct for r in results]),
         count("Forbidden phrases avoided", [r.forbidden_avoided for r in results]),
         count(
             "Shared-topic answers with no false alarm",
@@ -217,6 +240,7 @@ def failures(result: Result) -> list[str]:
         "citation": result.citation_correct,
         "conflict": result.conflict_flagged,
         "undated order": result.order_left_open,
+        "language": result.language_correct,
         "forbidden": result.forbidden_avoided,
         "false alarm": None if result.false_alarm is None else not result.false_alarm,
     }
