@@ -34,8 +34,7 @@ Open from earlier work:
   gpt-6-luna mistakes among them, and lost no fact.
 - [x] One paid run with the guard (run 13): undated conflicts left open went from
   0/3 to 3/3, and nothing else got worse because of it.
-- [ ] Scorer: count "11:00 pm" and "11.00 pm" as the same fact. Planned with the
-  scorer change in slice A2, step 1.
+- [x] Scorer: count "11:00 pm" and "11.00 pm" as the same fact.
 
 ## Rules for every slice
 
@@ -131,24 +130,31 @@ document is in English.
 
 ### Step 1: questions, no model call
 
-- [ ] 12 new questions, Q44 to Q55: 8 in Malay and 4 mixed, four per building.
-  Each asks the same thing as an existing English question, so the only
-  difference is the language
-- [ ] `eval/schema.py`, `eval/questions.jsonl`: a new category, `malay`, and a
-  field `same_as` that names the English question
-- [ ] `eval/score.py`: the 43 English questions and the Malay ones are reported
-  separately, so the 43-question results stay comparable
+- [x] 15 new questions, Q44 to Q58, five per building and five per style:
+  standard Malay, Malay with chat short forms ("brp", "kat", "blh"), and Manglish
+  that mixes English, Malay and Chinese. Each asks the same thing as an existing
+  English question, so the expected source is already known
+- [x] The chat styles follow published studies of Malaysian WhatsApp and Facebook
+  messages. Every question is original: no real post or name is copied
+- [x] `eval/schema.py`, `eval/questions.jsonl`: a new category, `malay`, and two
+  fields: `same_as` names the English question, and `style` names how it is
+  written
+- [x] `eval/run.py`: `--questions malay` runs the 15, and the default is still the
+  43 English ones. The two are never scored together, so the 43-question results
+  stay comparable
 - [ ] **Stop.** The owner checks the Malay wording before any run
 
 ### Step 2: measure search, no change and no cost
 
-- [ ] Run with `--answer extract`, which needs no model. For the 12 Malay
-  questions and their 12 English partners, report the right document in the top
-  5, the right document above the 0.60 threshold, and the right source first
+- [ ] Run with `--answer extract`, which needs no model. For the 15 Malay
+  questions and their 15 English partners, report the right document in the top
+  5, the right document above the 0.60 threshold, and the right source first.
+  Show the three styles separately too, as a guide only: five questions per style
+  are too few to decide on
 - [ ] `eval/run.py`: save the score of each passage, to show how close Malay
   questions come to the threshold
 
-Rule for the decision, set before the run: if at least 11 of 12 Malay questions
+Rule for the decision, set before the run: if at least 14 of 15 Malay questions
 have the right document above the threshold, and the right source comes first at
 most one time less than in English, search has not got worse. Then nothing
 changes and step 3 is skipped.
@@ -176,7 +182,7 @@ model may have made it up.
 - [ ] The prompt asks for an answer in the language of the question, with rules
   quoted in English, and a fixed Malay refusal sentence. The code accepts both
   refusals
-- [ ] One paid run of the 12 questions with the chosen search, with an OK first.
+- [ ] One paid run of the 15 questions with the chosen search, with an OK first.
   Read every answer by hand
 
 The guard for undated conflicts also looks for English words. Four more checks in
@@ -485,6 +491,7 @@ before any of it goes into `rag/`.
 | New `no_ticket` audit event | The planned events had no name for it | Reuse `denied`, which would be wrong |
 | Structured output, not tool calling | The model needs a form, not tools | Tool calling |
 | Malay questions copy existing English ones | The comparison then measures language and nothing else | New topics, where a harder question could look like a language problem |
+| Three writing styles, in five questions each | Residents type short forms and mix languages, so formal Malay alone would look better than real use | Formal Malay only |
 | Search is measured with extracts first | It is free, and shows search without the model's writing on top | Paid answers from the start |
 | Generated code is scored outside its sandbox | It cannot see the answers or fake a score | Scoring inside, which is simpler |
 | First new-model run at default reasoning effort | Same method as runs 8 and 9 | Set the effort first, which changes two things at once |

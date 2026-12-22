@@ -3,10 +3,11 @@ import json
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 
-from eval.schema import load_questions
+from eval.schema import load_questions, question_set
 from eval.score import Metric, Result, failed_at, failures, score, summarize
 from rag.answer import THRESHOLD, answer
 from rag.llm import Provider, provider_from_env
@@ -19,11 +20,13 @@ QUESTIONS = EVAL_DIR / "questions.jsonl"
 RESULTS_DIR = EVAL_DIR / "results"
 
 
-def run(k: int, provider: Provider | None) -> list[Result]:
+def run(
+    k: int, provider: Provider | None, name: Literal["english", "malay"] = "english"
+) -> list[Result]:
     """With no provider the answer is the extract; otherwise the LLM writes it."""
     results = []
     with connect() as conn:
-        for question in load_questions(QUESTIONS):
+        for question in question_set(load_questions(QUESTIONS), name):
             vector = embed_query(question.question)
             hits = retrieve(conn, vector, k, question.building)
             if provider is None:
@@ -90,13 +93,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--label", required=True, help="name for this run")
     parser.add_argument("-k", type=int, default=5)
     parser.add_argument("--answer", choices=["extract", "llm"], default="extract")
+    parser.add_argument("--questions", choices=["english", "malay"], default="english")
     args = parser.parse_args(argv)
     load_dotenv()
 
     # Checked before the run, so a paid run is not lost to a used label.
     path = new_result_path(args.label)
     provider = provider_from_env() if args.answer == "llm" else None
-    results = run(args.k, provider)
+    results = run(args.k, provider, args.questions)
     metrics = summarize(results)
     RESULTS_DIR.mkdir(exist_ok=True)
     report = {
@@ -105,6 +109,7 @@ def main(argv: list[str] | None = None) -> None:
         "k": args.k,
         "threshold": THRESHOLD,
         "answer": args.answer,
+        "questions": args.questions,
         "provider": provider.name if provider else None,
         "model": getattr(provider, "model", None),
         "metrics": [asdict(m) | {"rate": round(m.rate, 3)} for m in metrics],

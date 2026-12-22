@@ -27,6 +27,10 @@ question's building, and scores the answer:
 | Conflicts flagged | For a conflict question, source [1] is the newer document and an older one is marked as possibly superseded |
 | Fact recall | An expected fact appears word for word in the answer text |
 
+From 22 Dec 2026, after run 13, "11:00 pm" and "11.00 pm" count as the same, for
+expected facts and for forbidden phrases. The tables below keep the numbers from
+the scorer of their time.
+
 Two rules were added on 22 Dec 2026, after run 11. When one side of a conflict
 has no date, either document may be source [1]. A new metric, "Undated conflicts
 left open", passes when the answer says the order is unknown.
@@ -864,6 +868,6 @@ Q42 and Q43 still fail, as in run 12.
 
 ## Next change
 
-- Scorer: count "11:00 pm" and "11.00 pm" as the same fact.
+- Malay questions: measure search on Q44 to Q58, once the wording is checked.
 - Scanned documents: record extraction quality per document in the
   data-quality report.

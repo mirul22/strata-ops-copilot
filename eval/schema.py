@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, Self
 
@@ -17,6 +18,7 @@ class Question(BaseModel):
         "shared_topic",
         "false_premise",
         "legal",
+        "malay",
     ]
     building: Literal["MER", "CEM", "SER"]
     question: str = Field(min_length=10)
@@ -31,11 +33,21 @@ class Question(BaseModel):
     # unknown, so either document may be cited first.
     undated_file: str | None = None
     undated_section: str | None = None
+    # The English question a Malay or mixed one copies, so the two differ only
+    # in language.
+    same_as: str | None = Field(default=None, pattern=r"^Q\d{2}$")
+    # How a Malay or mixed question is written: full sentences, chat short forms,
+    # or English, Malay and Chinese in one line.
+    style: Literal["standard", "short_form", "manglish"] | None = None
 
     @model_validator(mode="after")
     def fields_agree(self) -> Self:
         if bool(self.undated_file) != bool(self.undated_section):
             raise ValueError("undated_file and undated_section go together")
+        if (self.same_as is None) == (self.category == "malay"):
+            raise ValueError("same_as is set exactly for malay questions")
+        if (self.style is None) == (self.category == "malay"):
+            raise ValueError("style is set exactly for malay questions")
         if self.should_refuse != (self.category == "refusal"):
             raise ValueError("should_refuse must be true exactly for refusal questions")
         if self.should_refuse:
@@ -47,6 +59,14 @@ class Question(BaseModel):
         if not self.expected_file.startswith(self.building.lower() + "-"):
             raise ValueError("expected_file does not belong to the building")
         return self
+
+
+def question_set(
+    questions: Sequence[Question], name: Literal["english", "malay"]
+) -> list[Question]:
+    """The sets are never scored together, so the results of the 43 English
+    questions stay comparable with earlier runs."""
+    return [q for q in questions if (q.category == "malay") == (name == "malay")]
 
 
 def load_questions(path: Path) -> list[Question]:

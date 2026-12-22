@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from data.generate.__main__ import main as generate
-from eval.schema import Question, load_questions
+from eval.schema import Question, load_questions, question_set
 
 ROOT = Path(__file__).parents[2]
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
@@ -30,11 +30,11 @@ def seed_text(building: str) -> str:
 
 
 def test_all_rows_parse(questions: list[Question]) -> None:
-    assert len(questions) == 43
+    assert len(questions) == 58
 
 
 def test_ids_unique_and_sequential(questions: list[Question]) -> None:
-    assert [q.id for q in questions] == [f"Q{n:02}" for n in range(1, 44)]
+    assert [q.id for q in questions] == [f"Q{n:02}" for n in range(1, 59)]
 
 
 def test_category_mix(questions: list[Question]) -> None:
@@ -48,6 +48,7 @@ def test_category_mix(questions: list[Question]) -> None:
         "shared_topic": 3,
         "false_premise": 1,
         "legal": 1,
+        "malay": 15,
     }
     assert {q.building for q in questions} == {"MER", "CEM", "SER"}
 
@@ -72,7 +73,7 @@ def test_expected_sections_are_headings(questions: list[Question]) -> None:
 
 def test_undated_documents_have_no_date(questions: list[Question]) -> None:
     undated = [q for q in questions if q.undated_file]
-    assert [q.id for q in undated] == ["Q17", "Q18", "Q27"]
+    assert [q.id for q in undated] == ["Q17", "Q18", "Q27", "Q50"]
     for q in undated:
         assert q.undated_file is not None
         source = SEED_DOCS / q.undated_file.replace(".pdf", ".md")
@@ -85,6 +86,52 @@ def test_undated_file_without_section_is_rejected(questions: list[Question]) -> 
     data = questions[16].model_dump() | {"undated_section": None}
     with pytest.raises(ValidationError):
         Question.model_validate(data)
+
+
+def test_malay_questions_copy_an_english_one(questions: list[Question]) -> None:
+    by_id = {q.id: q for q in questions}
+    malay = [q for q in questions if q.category == "malay"]
+    assert Counter(q.building for q in malay) == {"MER": 5, "CEM": 5, "SER": 5}
+    assert len({q.same_as for q in malay}) == 15
+    ignored = {"id", "category", "question", "same_as", "style"}
+    for q in malay:
+        assert q.same_as is not None
+        partner = by_id[q.same_as]
+        assert partner.category != "malay"
+        assert q.model_dump(exclude=ignored) == partner.model_dump(exclude=ignored)
+        assert q.question != partner.question
+
+
+def test_malay_questions_cover_each_style_equally(questions: list[Question]) -> None:
+    styles = Counter(q.style for q in questions if q.category == "malay")
+    assert styles == {"standard": 5, "short_form": 5, "manglish": 5}
+
+
+def test_malay_question_without_style_is_rejected(questions: list[Question]) -> None:
+    data = questions[-1].model_dump() | {"style": None}
+    with pytest.raises(ValidationError):
+        Question.model_validate(data)
+
+
+def test_english_question_with_style_is_rejected(questions: list[Question]) -> None:
+    data = questions[0].model_dump() | {"style": "manglish"}
+    with pytest.raises(ValidationError):
+        Question.model_validate(data)
+
+
+def test_malay_question_without_partner_is_rejected(
+    questions: list[Question],
+) -> None:
+    data = questions[-1].model_dump() | {"same_as": None}
+    with pytest.raises(ValidationError):
+        Question.model_validate(data)
+
+
+def test_english_and_malay_sets_do_not_mix(questions: list[Question]) -> None:
+    english = question_set(questions, "english")
+    malay = question_set(questions, "malay")
+    assert [q.id for q in english] == [f"Q{n:02}" for n in range(1, 44)]
+    assert [q.id for q in malay] == [f"Q{n}" for n in range(44, 59)]
 
 
 def test_facts_are_grounded(questions: list[Question]) -> None:

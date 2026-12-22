@@ -10,6 +10,7 @@ SUPERSEDED = "may be superseded"
 ALARMS = ("Check:", "Conflict:")
 # The prompt asks the model to say the order is unknown when a side is undated.
 ORDER_UNKNOWN = re.compile(r"\border\b[^.]*\bunknown\b", re.IGNORECASE)
+TIME_COLON = re.compile(r"(?<=\d):(?=\d\d)")
 PICKS_A_SIDE = re.compile(r"\b(newer|overrid|replac|supersed|therefore)", re.IGNORECASE)
 
 
@@ -71,6 +72,11 @@ def cites_file(question: Question, text: str) -> bool:
     )
 
 
+def plain(text: str) -> str:
+    """Lowercase, with 11:00 written as 11.00, the way the documents do."""
+    return TIME_COLON.sub(".", text.lower())
+
+
 def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
     result = score_text(question, [hit.file for hit in hits], text)
     return replace(result, retrieved_sections=[hit.section for hit in hits])
@@ -80,9 +86,9 @@ def score_text(question: Question, files: list[str], text: str) -> Result:
     """Needs only what a saved result holds, so old answers can be scored again."""
     refused = text == REFUSAL
     answerable = not question.should_refuse
-    facts_found = sum(fact.lower() in text.lower() for fact in question.expected_facts)
+    answer = plain(text)
+    facts_found = sum(plain(fact) in answer for fact in question.expected_facts)
     cited = answerable and lead_citation_matches(question, text)
-    lowered = text.lower()
     return Result(
         id=question.id,
         category=question.category,
@@ -98,7 +104,7 @@ def score_text(question: Question, files: list[str], text: str) -> Result:
             else None
         ),
         forbidden_avoided=(
-            not any(f.lower() in lowered for f in question.forbidden_facts)
+            not any(plain(f) in answer for f in question.forbidden_facts)
             if question.forbidden_facts
             else None
         ),
