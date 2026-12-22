@@ -4,7 +4,8 @@
 > data are fictional. Nothing here is legal advice.
 
 This document follows [01-discovery.md](01-discovery.md). It sets what the
-pilot will do, how we will judge it, and what it will not do.
+pilot will do, how we will judge it, and what it will not do. The order of
+work, and what is built so far, is in [plan.md](plan.md).
 
 ## 1. Problem
 
@@ -30,14 +31,15 @@ The pilot builds two things for office staff:
 
 ## 2. Success metrics
 
-These are targets set for the simulation, not results. Measured values
-will be reported in `docs/eval-report.md` once the eval harness runs.
+These are targets set for the simulation, not results. Measured values for
+answer quality are in [eval-report.md](eval-report.md). The agent safety
+targets have not been measured, because the agent is not built.
 
 ### Answer quality
 
 | Metric | How it is measured | Target |
 |---|---|---|
-| Retrieval hit rate | Share of answerable eval questions where the expected source document is in the top-k retrieved chunks | 0.85 or higher on the 40-question eval set |
+| Retrieval hit rate | Share of answerable eval questions where the expected source document is in the top-k retrieved chunks | 0.85 or higher on the eval set (43 questions) |
 | Citation correctness | Share of answers whose citation points to the document and section that supports the claim | 0.90 or higher |
 | Refusal accuracy | Share of unanswerable questions where the system says it cannot find an answer, instead of guessing | 0.90 or higher |
 | Conflicting documents | Number of questions where two documents disagree and the answer flags both, instead of picking one silently | All in the eval set |
@@ -62,6 +64,10 @@ real staff in a real pilot.
 
 ## 3. In scope
 
+This is the full pilot. Built so far: the synthetic data, ingest, cited
+answers and the eval set. The agent, tools, approval queue, roles, traces and
+UI are planned.
+
 - Synthetic data from `data/generate/` for all three buildings: unit and
   resident list, fee ledger, tickets, 8 to 12 house-rules and by-laws PDFs,
   3 to 4 AGM minutes, a contractor list, and 30 resident messages in English
@@ -72,8 +78,10 @@ real staff in a real pilot.
   the passages, then an LLM writes the answer from those passages only. The
   mock provider is the default. A check rejects any citation that does not
   point to a retrieved passage.
-- An eval set of 40 questions, including unanswerable, conflicting-document
+- An eval set of at least 40 questions, including unanswerable, conflicting-document
   and prompt-injection questions, and one before-and-after comparison.
+- An approval agent, first as a command line that only drafts maintenance
+  tickets from resident messages. The other drafts come with the MCP tools.
 - Five MCP tools:
 
   | Tool | Type | Who |
@@ -115,6 +123,16 @@ real staff in a real pilot.
 | 3 | MCP server with the five tools, agent loop with step cap and cost budget, approval gate and audit log, 10 agent scenarios including the fee-waiver injection, traces | Watch the manager draft one arrears reminder and approve it. Record what the manager changes in the draft |
 | 4 | Demo UI, Docker Compose, deploy script, case study, runbook, security notes, demo script | Walkthrough with the office, score the metrics against the targets, and decide: continue, change, or stop |
 
+The weeks show the shape of the pilot. The build order has changed since, and
+[plan.md](plan.md) is the one to follow:
+
+- **Weeks 1 and 2:** built, except the API, login, mock property API and
+  extraction quality per document.
+- **Week 3:** the approval gate and audit log now come first, as a command-line
+  agent (slice B), then its evals (slice C). The MCP server and traces move to
+  slice D.
+- **Week 4:** slice D, after the API and MCP server.
+
 At the end of week 4 the question from discovery applies: "How will we know
 after 30 days that this is worth continuing?" The answer is the metrics
 table above plus the manager's view on whether the drafts are usable.
@@ -150,6 +168,7 @@ built so that none of them can happen through normal use:
 | PII leaking to a cloud provider or logs | Residents' IC numbers and phones are in messages and the ledger | Redact before LLM calls and logging, and test it. Keep mock LLM mode as the default |
 | Manager approves drafts without reading them | The approval step becomes a rubber stamp | Show the draft next to its sources and the changes it will make. Record edits in the audit log |
 | Eval results not ready for the week 2 review | The week 2 pilot check is a review of eval results with the manager, and later work depends on knowing where answers fail | Build the eval harness first in week 2, before the API and the mock property API |
+| The chosen model is withdrawn | gpt-4.1-mini shuts down on 14 January 2027 | Re-run the same eval questions on the replacement before switching (slice A) |
 | Scope grows | Four weeks is tight | Follow the cut list: never cut the eval harness, the approval gate or the README case study |
 | Staff do not trust it | Low use even if it works | Keep the manager in control of every write, and show citations so staff can check answers |
 

@@ -3,13 +3,69 @@
 > Portfolio simulation. Contoh Hartanah Sdn Bhd, its buildings, people and
 > data are fictional. Nothing here is legal advice.
 
-**Design intent.** This describes the planned design before the code
-exists. Update it to match the code as each service lands, and remove this
-note once it does.
+This document has two parts: what is built, and what is planned. The order of
+work is in [plan.md](plan.md).
 
-## Containers
+## Built today
 
-Everything runs from `docker-compose.yml` with six containers. The
+Python commands and one Postgres container. There is no API, login, agent or
+UI yet.
+
+| Part | Command | What it does |
+|---|---|---|
+| `data/generate/` | `python -m data.generate` | Writes the synthetic office files, with planted problems |
+| `ingest/` | `python -m ingest` | Cleans the files, quarantines bad rows, removes IC and phone numbers from messages, writes a data-quality report. Output is files, not database tables |
+| `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
+| `eval/` | `python -m eval.run` | Scores 43 questions and saves each run |
+| `db` | `docker compose up -d` | Postgres with pgvector. Holds one table, `doc_chunks` |
+
+Document embeddings run locally with fastembed (`BAAI/bge-small-en-v1.5`), so
+indexing needs no API key. Answers come from OpenAI, or from the mock provider
+(`LLM_PROVIDER=mock`, the default), which needs no key.
+
+```mermaid
+flowchart LR
+    files[(Synthetic office files)] --> ingest[ingest] --> out[(Clean files and quarantine)]
+    files --> index[rag.index] --> db[(Postgres with pgvector)]
+    staff([Office staff]) --> ask[rag.ask] --> db
+    ask -->|redacted prompt| llm[OpenAI or mock]
+```
+
+## Planned next: approval agent (slice B)
+
+One Python process on the command line, using the same Postgres. It reads one
+cleaned resident message and drafts a maintenance ticket. The manager approves
+or rejects it, and the ticket is created once.
+
+```mermaid
+flowchart TB
+    msg[(Cleaned message)] --> draft[draft: model fills a typed form]
+    draft -->|no ticket, or refused| log[(audit_log)]
+    draft -->|ticket| save[save pending action]
+    save --> wait[wait for the manager]
+    manager([Manager]) -->|approve or reject| actions[(pending_actions)]
+    wait -->|reads status| actions
+    wait -->|approved| apply[apply: one transaction]
+    apply --> tickets[(tickets)]
+    apply --> actions
+    apply --> log
+    actions -.->|every change| log
+```
+
+- LangGraph runs the steps and saves its place in Postgres, so a stopped run
+  can continue. That checkpoint never decides whether something is approved.
+  The `pending_actions` table does.
+- The model returns a draft and has no tools. Building, unit and resident come
+  from the message record.
+- Only `agent/tools.py` writes a ticket. It is kept apart so it can move behind
+  the MCP server in slice D.
+
+## Planned later: the full system (slice D)
+
+Everything from here down to "Key decisions" is planned. The steps of the RAG
+flow that exist today are marked.
+
+Everything will run from `docker-compose.yml` with six containers. The
 synthetic office files are a batch input to ingest, not a container.
 
 | Container | Language | What it does |
@@ -21,14 +77,10 @@ synthetic office files are a batch input to ingest, not a container.
 | `db` | Postgres with pgvector | One database: document chunks and their embeddings, structured data loaded by ingest, pending actions, the audit log, and `llm_calls`. |
 | `jaeger` | Jaeger | Receives OpenTelemetry traces from `api` and `mcp` and shows the latency of each step in a request. |
 
-Document embeddings run locally with fastembed (`BAAI/bge-small-en-v1.5`), so
-indexing needs no API key.
+External: OpenAI for answers and drafts, or the mock provider, which returns
+fixed output so the stack and tests run without an API key.
 
-External: an LLM provider (Gemini or OpenAI) for answers, or
-the mock provider (`LLM_PROVIDER=mock`), which returns fixed output so the
-stack and tests run without an API key.
-
-## Diagram
+### Diagram
 
 ```mermaid
 flowchart TB
@@ -51,7 +103,10 @@ flowchart TB
 `ingest` is drawn inside the flow but runs as a command in `api`, not as a
 separate container.
 
-## Request flow: one RAG question
+### Request flow: one RAG question
+
+Steps 3 to 7 work today in `rag.ask`, without `web` or `api`. Steps 1, 2 and 8
+are planned.
 
 Example: an admin asks "Can I renovate on Sunday at Residensi Meranti?"
 
@@ -71,15 +126,15 @@ Example: an admin asks "Can I renovate on Sunday at Residensi Meranti?"
 8. `api` records the call in `llm_calls` (latency, tokens, cost) and returns
    the answer with citations to `web`.
 
-## Request flow: one agent write through approval
+### Request flow: one agent write through approval
 
 Example: the manager asks "Draft an arrears reminder for unit A-12-3 at
 Residensi Cempaka."
 
 1. `web` sends the request to `api` with the manager's JWT.
 2. `api` verifies the token and redacts PII from the request.
-3. The agent loop in `api` calls `get_unit_arrears` on `mcp`. `mcp` checks
-   the role and reads the balance from `pms`.
+3. The agent loop in `api` calls `get_unit_arrears` on `mcp`, with a new token
+   made for `mcp` only. `mcp` checks the token and role and reads the balance from `pms`.
 4. The agent calls `draft_notice` on `mcp`. `mcp` returns a draft notice
    with the amount owed and citations to the relevant house rules or
    minutes. It does not save anything as sent.
@@ -101,6 +156,9 @@ the tool allowlist in `api` and again by `mcp`.
 
 | Decision | Reason | Alternative considered |
 |---|---|---|
+| The approval agent starts as a command line in one process | The hard parts are approving once, surviving a crash and keeping an honest log. They can be tested without an API, login or UI around them. | Build the API and MCP server first: closer to the final shape, but the risky part comes last. |
+| LangGraph with its Postgres checkpointer | A run can stop for hours while the manager decides, and continue after a restart. It uses the database already there. | A status column and a plain script: fewer dependencies, and enough for this one flow, but more hand-written code as later flows get longer. |
+| The approval table is the authority, not the checkpoint | Approval is a business record that must be queried, locked and audited. A checkpoint is the library's private format. | Trust the value passed when the graph resumes: less code, but anything able to resume a run could approve it. |
 | Python for ingest, RAG, eval, API and agent loop; TypeScript for the MCP server and web | Python is where the RAG and eval libraries are, and the project is also practice in Python. TypeScript is already a strength for the MCP server and UI. The MCP protocol is the boundary, so the two sides do not share code. | All TypeScript: faster to write, but weaker library support for eval work and no Python practice. All Python: one language to maintain, but the MCP server would not use the TypeScript SDK that the web side already knows. |
 | pgvector in the main Postgres, not a separate vector database | One database to run in Compose, back up and explain. Document chunks and structured data can be joined, for example to link a chunk to a building. The document set is small: about 12 PDFs and 4 sets of minutes. | A dedicated vector database (for example Qdrant): more features for large collections, but a second store to run and keep in sync for no gain at this size. |
 | MCP for tools | Tool contracts are typed and discoverable, and the same server can be used by other MCP clients. The contract is versioned in one place, the zod schemas. | Plain REST calls from the agent to `pms`: fewer moving parts, but the tool contract would live only in the agent code. |
@@ -110,9 +168,10 @@ the tool allowlist in `api` and again by `mcp`.
 
 ## Open points
 
+Decided since the first version: embeddings run locally with
+`bge-small-en-v1.5`, and the relevance threshold is 0.60 (`rag/answer.py`).
+
 - Language of `pms`. The roadmap does not fix it. A small FastAPI service
   keeps the stack to two languages.
-- Embeddings provider and model.
-- Relevance threshold for refusing a question in step 5 of the RAG flow.
 - Whether `mcp` reads `db` directly or only through `pms`. The plan is
   only through `pms`, so there is one place that owns property data.

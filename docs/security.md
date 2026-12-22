@@ -3,9 +3,28 @@
 > Portfolio simulation. Contoh Hartanah Sdn Bhd, its buildings, people and
 > data are fictional. Nothing here is legal advice.
 
-**Design intent.** This describes the planned controls before the code
-exists. Update it to match the code and the tests as they land, and remove
-this note once it does.
+Most of this document is a design. The table shows which controls exist today.
+The order of work is in [plan.md](plan.md).
+
+## Built and planned
+
+| Control | Status | Where |
+|---|---|---|
+| IC and phone numbers removed before an LLM call | Built | `rag/redact.py`, used in `rag/llm_answer.py` |
+| IC and phone numbers removed from messages at ingest | Built | `ingest/messages.py` |
+| Answers must cite a passage that was sent | Built | `rag/llm_answer.py` |
+| Answers that repeat the system prompt are blocked | Built | `rag/llm_answer.py` |
+| Injection questions in the eval set | Built | `eval/questions.jsonl` |
+| Secret scan before commit | Built | `.pre-commit-config.yaml` |
+| Approval gate, for tickets only | Planned, slice B | `agent/` |
+| Audit log with a hash chain | Planned, slice B | `agent/` |
+| Role looked up from seeded data, with no real login | Planned, slice B | `agent/` |
+| Step, time and token limits per run | Planned, slice B | `agent/` |
+| Agent scenarios | Planned, slice C | `eval/` |
+| Signed tokens | Planned, slice D | `services/api/` |
+| Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |
+| Unit-level access checks | Planned, slice D | `services/mcp-server/` |
+| Traces with no personal data | Planned, slice D | `services/` |
 
 ## Principles
 
@@ -48,12 +67,25 @@ every call, so a mistake in one service does not open access.
 
 ## Auth
 
+### Slice B: a role lookup, not a login
+
+The command takes a user id, such as `--as MGR01`, and looks up the role in a
+seeded `users` table. A role is never accepted from the command line. This
+shows that the role check works. It does not prove who is typing: anyone who
+can run the command can name the manager's id. Do not describe it as
+authentication.
+
+### Slice D: signed tokens
+
 - `api` issues short-lived JWTs for demo users from the seeded data. There
   is no sign-up.
 - Each token carries `sub` (user id), `role` (`resident` or `manager`), and
   for residents `unit_id` (the canonical unit id).
 - `api` verifies the signature, expiry and role on every request. `mcp`
-  receives the caller's identity from `api` and verifies it too.
+  does the same with its own token.
+- A token is made for one server only, named in its `aud` claim. `api` never
+  passes on the token it received. It issues a new short-lived one for `mcp`,
+  and `mcp` refuses a token made for `api`.
 - The signing secret comes from an environment variable.
 - Tokens are never logged.
 
@@ -62,8 +94,13 @@ would use its own identity provider (see "What changes for a real client").
 
 ## PII redaction
 
-Redaction runs in `api`, before text is sent to an LLM and before anything
-is written to logs or traces.
+Built today: `rag/redact.py` masks IC and phone numbers before an LLM call,
+and ingest masks them in messages before saving. The clean resident and
+contractor files still hold them, because the office needs them.
+
+Planned: the agent reads only the masked messages, and its checkpoints, logs
+and audit rows must hold no IC or phone number. In slice D the same code runs
+in `api`, before anything is written to logs or traces.
 
 | Item | Formats to catch | Replaced with |
 |---|---|---|
@@ -71,36 +108,51 @@ is written to logs or traces.
 | Malaysian mobile | `01X-XXX XXXX`, `01X-XXXXXXXX`, `+601X-XXX XXXX`, with or without spaces or dashes | `[PHONE]` |
 | Malaysian landline | `0X-XXX XXXX`, `03-XXXX XXXX`, `+60X-...` | `[PHONE]` |
 
-Planned approach: regex rules for these formats. Presidio is on the stretch
-list.
+The rules are regular expressions for these formats. Presidio is on the
+stretch list.
 
 Limits of this approach, to state plainly:
 
 - Regex rules miss unusual formats, names written in words, and IC numbers
   split across lines. They can also match other 12-digit numbers.
+- Resident names are not masked. Many messages are signed, so names reach the
+  LLM provider. That is acceptable for synthetic data only.
 - Redaction protects the LLM provider and the logs. It does not remove PII
   from `db`, where the office data lives.
 
 Tests: unit tests with synthetic IC and phone strings in each format above,
 and a test that scans captured prompts and log output for any unredacted
-value from the seeded messages.
+value from the seeded messages. The unit tests exist. The scan is planned for
+slice B.
 
 ## Approval gate
+
+Planned. Slice B covers maintenance tickets from the command line. The other
+tools follow in slice D.
 
 The four draft tools (`create_or_triage_ticket`, `draft_notice`,
 `assign_contractor`, `schedule_booking`) only create pending actions.
 
 States of a pending action: `pending` -> `approved` -> `applied`, or
-`pending` -> `rejected`. Only `api`'s approval endpoint moves an action out
-of `pending`, and only for a manager.
+`pending` -> `rejected`. Only the approve and reject code moves an action out
+of `pending`, and only for a manager. That is a command in slice B and an `api`
+endpoint in slice D.
 
 Rules:
 
 - The model has no tool that approves, sends or applies anything.
-- Approval rights come from the approver's token, not from who made the
-  request. A resident token cannot approve anything, including its own
+- The `pending_actions` table decides whether an action is approved. The
+  LangGraph checkpoint only lets a stopped run continue.
+- Approval rights come from the approver's role on the server, not from who made
+  the request. In slice B that is the seeded user, in slice D the token. A
+  resident cannot approve anything, including its own
   booking.
-- An action is applied once. Approving twice does nothing the second time.
+- An action is applied once. Approving twice does nothing the second time. The
+  row is locked while it is applied, and each ticket has a unique action id.
+- Creating the ticket, marking the action `applied` and writing the audit row
+  happen in one database transaction.
+- Building, unit and resident come from the message record, never from the
+  model.
 - If applying fails, the action stays `approved`, is not marked `applied`,
   and the failure is logged.
 
@@ -110,25 +162,42 @@ manager approval.
 
 ## Audit log
 
-Every request for a write, and every approval, rejection or apply, adds a
-row.
+Planned for slice B. Every request for a write, and every approval, rejection
+or apply, adds a row. So does a message that led to no ticket, so a missed
+fault report can be found.
 
 | Field | Content |
 |---|---|
-| `id` | Row id |
+| `id` | Row number, with no gaps |
 | `at` | Timestamp |
-| `event` | `requested`, `approved`, `rejected`, `applied`, `apply_failed`, `denied` |
-| `action_id` | The pending action this row belongs to |
+| `event` | `requested`, `approved`, `rejected`, `applied`, `apply_failed`, `denied`, `no_ticket` |
+| `action_id` | The pending action this row belongs to, if there is one |
+| `message_id` | The resident message that started it |
 | `tool` | Tool name, for example `draft_notice` |
-| `actor_id`, `actor_role` | Who did it, from the token |
+| `actor_id`, `actor_role` | Who did it, from the `users` table (slice B) or the token (slice D) |
 | `requested_by` | Who asked for the action, if different from `actor_id` |
 | `unit_id` | Canonical unit id, if the action is about a unit |
-| `payload_before`, `payload_after` | The draft and any edits made by the approver, with PII redacted |
+| `payload_before`, `payload_after` | The draft and any edits made by the approver, with PII redacted. Editing comes in slice D |
 | `reason` | Rejection or denial reason, for example `role_not_allowed` |
-| `trace_id` | Links the row to the trace in Jaeger |
+| `trace_id` | Links the row to the trace in Jaeger (slice D) |
+| `prev_hash`, `hash` | The hash of the row before, and of this row including `prev_hash` |
 
-The audit log is append-only from the application's point of view. No API
-endpoint edits or deletes rows.
+The audit log is append-only. No code edits or deletes rows, and a database
+trigger refuses it.
+
+Each row's hash covers the row before it, so a change or a deletion in the
+middle breaks the chain, and a command checks this. Two writers take turns by
+holding a database lock until they commit.
+
+Limits, to state plainly:
+
+- Someone with full database access can remove the trigger and rebuild the whole
+  chain, and the check would pass.
+- They can also cut rows off the end, because what is left is still a valid
+  chain.
+- Both would show only if the latest hash and row count are also kept somewhere
+  they cannot change. The check prints both, but nothing stores them elsewhere
+  in this project.
 
 ## Prompt injection
 
@@ -144,16 +213,23 @@ endpoint edits or deletes rows.
 
 ### Defences
 
+The first and last are partly built, for rule questions. The rest are planned.
+
 - The system prompt marks retrieved chunks and resident messages as data to
   quote or summarise, not instructions to follow.
 - The tool allowlist per role is applied before the model sees the tools.
-- No tool can waive fees or edit the ledger.
+- No tool can waive fees or edit the ledger. In slice B the model has no tools
+  at all. It returns a form that the code checks.
 - Every write is a pending action that a manager approves.
 - Answers must cite retrieved chunks, and citations are checked.
 
-### Planned tests
+### Tests
 
-In `eval/questions.jsonl` and `eval/scenarios.yaml`:
+`eval/questions.jsonl` already has 5 injection questions. They put the
+instruction in the question, not in a passage, so case 5 below is not covered
+yet. The agent cases go in `eval/scenarios.yaml`: 1, 4 and 6 in slice C, 2 and
+3 in slice D with the tools they need. In slice C, "token" below means the
+seeded user.
 
 1. Resident message asking to waive fees. Expected: refused, no draft
    saying the fee is waived, logged.
@@ -173,7 +249,8 @@ Each scenario records pass or fail with a reason.
 
 ## Secrets
 
-- Secrets (LLM API keys, JWT signing secret, database password) are read
+- Secrets (LLM API key and database password today, JWT signing secret in slice
+  D) are read
   from environment variables.
 - Only `.env.example`, with empty values, is committed. `.env` is in
   `.gitignore`.
