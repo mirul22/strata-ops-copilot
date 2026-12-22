@@ -97,17 +97,18 @@ a forecast for a real office.
   and waits. Only a manager can approve it. Killing the process at any step still gives
   one ticket, and an audit log shows if a row in the middle was changed or deleted. The
   user id is not a real login yet.
+- **API** (`services/api/`): answers rule questions for callers with a signed token that
+  lasts 15 minutes. Tokens are made on the command line, and there is no login page.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
 
 ## Not built yet
 
-An API with logins, an MCP server, traces and a web page. Later the agent also drafts
-notices and schedules bookings, with the manager approving every change. The order
-of work is in [docs/plan.md](docs/plan.md), and the design is in
-[docs/architecture.md](docs/architecture.md) and
-[docs/security.md](docs/security.md).
+Logins, ticket approvals over the API, an MCP server, traces and a web page. Later the
+agent also drafts notices and schedules bookings, with the manager approving every
+change. The order of work is in [docs/plan.md](docs/plan.md), and the design is in
+[docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md).
 
 ## Run it
 
@@ -155,16 +156,38 @@ use the model set in `.env`:
 python -m eval.run_agent --label <name>
 ```
 
+Ask through the API. It needs the users that `python -m agent setup` loads. Set
+`API_TOKEN_SECRET` in `.env` to 32 characters or more, for example from
+`python -c "import secrets; print(secrets.token_urlsafe(48))"`:
+
+```
+python -m services.api serve
+```
+
+Then in a second PowerShell window:
+
+```
+$token = python -m services.api token MGR01
+$body = '{"question": "Can I renovate on Sunday?", "building": "MER"}'
+Invoke-RestMethod http://127.0.0.1:8000/ask -Method Post -Body $body -ContentType "application/json" -Headers @{Authorization = "Bearer $token"}
+```
+
+If another program already uses port 8000, `serve` says so. Add `--port 8010` and use
+that number in the address too.
+
+The API also uses the model set in `.env`, so with `openai` each question is a paid call.
+
 Checks:
 
 ```
 ruff format --check .
 ruff check .
-mypy data ingest rag eval agent
+mypy conftest.py data ingest rag eval agent services
 pytest
 ```
 
-The `agent` tests need Postgres running and `DATABASE_URL` in your shell or `.env`.
+The `agent` and `services` tests need Postgres running and `DATABASE_URL` in your
+shell or `.env`.
 They create a second database, `strata_test`, and never use the real one. The agent
 scenarios do the same with `strata_eval`. Without
 `DATABASE_URL` they are skipped.

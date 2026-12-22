@@ -47,8 +47,9 @@ Open from earlier work:
   never call a real model.
 - A paid model run needs the owner's OK first, with a cost estimate.
 - `.env` is never opened or printed. The owner edits it.
-- New dependencies need an OK first. Approved so far: `langgraph` and
-  `langgraph-checkpoint-postgres`.
+- New dependencies need an OK first. Approved so far: `langgraph`,
+  `langgraph-checkpoint-postgres`, `fastapi`, `uvicorn`, `pyjwt`, and `httpx2` for
+  tests.
 - Checks: `ruff format --check .`, `ruff check .`, `mypy` on every package,
   `pytest`. Real results are reported, with what was not tested.
 - This file and the README are updated at the end of each slice, with a short
@@ -547,29 +548,37 @@ Tokens for the MCP server are made for that server only. The API does not pass
 on the token it received. It issues a new one with the MCP server as its
 audience, and the server checks audience, expiry and role itself.
 
-### D1. API and tokens (plan, waiting for an OK)
+### D1. API and tokens (D1a done, D1b next)
 
 **Goal.** The API knows who is calling from a signed token, not from a typed name.
 
 Built in two parts, with a review after each.
 
-**D1a. Tokens and questions**
+**D1a. Tokens and questions (done)**
 
 | File | What it holds |
 |---|---|
 | `services/api/tokens.py` | Make and check a token |
-| `services/api/__main__.py` | `python -m services.api token MGR01` prints a token for a seeded user |
+| `services/api/__main__.py` | `python -m services.api token MGR01` prints a token for a seeded user, and `python -m services.api serve` starts the API |
 | `services/api/app.py` | `POST /ask`, for both roles, over the code in `rag/` |
 
-- [ ] Tokens are signed with HS256 and last 15 minutes. They carry the user id, role,
+- [x] Tokens are signed with HS256 and last 15 minutes. They carry the user id, role,
   audience, and issue and expiry times, and all five must be there
-- [ ] The secret is `API_TOKEN_SECRET`. The API does not start if it is missing or
+- [x] The secret is `API_TOKEN_SECRET`. The API does not start if it is missing or
   shorter than 32 bytes
-- [ ] The role in the token must match the `users` table on every request, so a user who
+- [x] The role in the token must match the `users` table on every request, so a user who
   is removed or changed loses access at once
-- [ ] The reply is 401 when it is unclear who is calling, and 403 when the role is not
-  allowed. Neither says which check failed
-- [ ] No token or secret in any log line or reply
+- [x] The reply is 401 when it is unclear who is calling, without saying which check
+  failed. The 403 for a role that is not allowed comes in D1b, because both roles may ask
+- [x] No token or secret in any log line or reply
+- [x] An error reply names the field that was wrong and does not repeat what was sent,
+  because that could hold an IC number
+
+Result, 22 Dec 2026: 44 tests for the API pass against Postgres, with the mock model.
+Five kinds of bad token are refused: expired, signed with another secret, unsigned, for
+another audience, or missing a claim. Loosening each of six checks made at least one
+test fail. The real server was also started and called with good and bad tokens. In both,
+the passage search was replaced by one fixed passage.
 
 **D1b. Drafts and approvals**
 
@@ -608,7 +617,7 @@ Built in two parts, with a review after each.
 own, because with HS256 whoever can check a token can also make one. With a shared
 secret, the MCP server could make manager tokens for the API.
 
-**Packages to approve**
+**Packages, approved on 22 Dec 2026**
 
 | Package | Why | Other option |
 |---|---|---|
@@ -746,5 +755,5 @@ on Windows. Both are in `pyproject.toml` since B3. They bring in
 its tracing off, so no run data goes there.
 
 The packages proposed for D1 also resolve with the pinned ones, for Python 3.12 on
-Windows. PyPI lists no known vulnerability for those versions. They are not installed or
-tested yet.
+Windows. PyPI lists no known vulnerability for those versions. They are in
+`pyproject.toml` since D1a.

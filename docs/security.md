@@ -28,7 +28,8 @@ The order of work is in [plan.md](plan.md).
 | Agent scenarios for cases 1, 4 and 6 | Built. All passed in one run on gpt-6-luna | `eval/scenarios.jsonl` |
 | IC and phone numbers removed before a translation call | Built | `rag/translate.py` |
 | Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
-| Signed tokens | Planned, slice D | `services/api/` |
+| Signed tokens that last 15 minutes, for the API | Built, for `POST /ask` | `services/api/tokens.py` |
+| Role compared with the users table on every API request | Built | `services/api/app.py` |
 | Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |
 | Unit-level access checks | Planned, slice D | `services/mcp-server/` |
 | Traces with no personal data | Planned, slice D | `services/` |
@@ -85,16 +86,26 @@ authentication.
 
 ### Slice D: signed tokens
 
+Built so far (D1a): `python -m services.api token MGR01` makes a token for a seeded user,
+and `POST /ask` needs one. There is no login page, so anyone with the secret can make any
+token. This proves that tokens are checked, not who a person is.
+
 - `api` issues short-lived JWTs for demo users from the seeded data. There
   is no sign-up.
-- Each token carries `sub` (user id), `role` (`resident` or `manager`), and
-  for residents `unit_id` (the canonical unit id).
-- `api` verifies the signature, expiry and role on every request. `mcp`
+- Each token carries `sub` (user id), `role` (`resident` or `manager`), `aud`, `iat` and
+  `exp`. For residents, `unit_id` (the canonical unit id) is added in D3, when something
+  reads it.
+- `api` verifies the signature, expiry and role on every request. The role must also
+  match the `users` table, so a removed user is stopped at once. Apart from that, a
+  token cannot be cancelled early. `mcp`
   does the same with its own token.
 - A token is made for one server only, named in its `aud` claim. `api` never
   passes on the token it received. It issues a new short-lived one for `mcp`,
   and `mcp` refuses a token made for `api`.
-- The signing secret comes from an environment variable.
+- Each server has its own signing secret, from an environment variable. With HS256,
+  whoever can check a token can also make one, so with a shared secret `mcp` could make
+  manager tokens for `api`.
+- The code accepts HS256 only, whatever the token says about itself.
 - Tokens are never logged.
 
 There is no admin role and no password reset in the pilot. A real client

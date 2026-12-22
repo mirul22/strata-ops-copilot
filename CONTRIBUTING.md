@@ -41,7 +41,7 @@ Run these before you open the pull request:
 ```
 ruff format --check .
 ruff check .
-mypy data ingest rag eval agent
+mypy conftest.py data ingest rag eval agent services
 pytest
 ```
 
