@@ -14,11 +14,10 @@ data is synthetic. Not legal advice.
 a later AGM changed the rule. The saved answer from the latest eval run:
 
 ```
-No, you cannot renovate on Sunday at Residensi Meranti. According to the AGM
-minutes dated 2025-06-14, with effect from 1 July 2025, no renovation works
-are allowed on Sundays and public holidays [1]. This update overrides the
-previous house rules which allowed renovation on Sundays from 10:00 am to
-4:00 pm [2].
+"No renovation works are allowed on Sundays" from 1 July 2025 [1]. The older
+house rules allowed Sunday work from 10.00 am to 4.00 pm [2].
+
+Conflict: The 2025 AGM minutes are newer and apply [1].
 
 Sources:
 [1] mer-agm-2025.pdf, 4. Renovation works, page 1, dated 2025-06-14
@@ -40,18 +39,19 @@ of them answerable):
 | Tighter prompt | 22 of 22 |
 
 The set then grew to 43 harder questions, including prompt injection. Latest
-run, on gpt-4.1-mini:
+run, on gpt-6-luna:
 
 | Check | Result |
 |---|---|
 | Right document cited anywhere in the answer | 35 of 36 |
-| Right source cited first | 32 of 36 |
+| Right source cited first | 35 of 36 |
 | Refused when the documents have no answer | 6 of 7 |
-| Conflicting rules flagged, newer one first | 3 of 5 |
+| Conflicting rules flagged | 5 of 5 |
+| Said the order is unknown when one document has no date | 0 of 3 |
 
-In the two conflicts that fail, the answer shows both rules but leads with an
-undated document. [docs/eval-report.md](docs/eval-report.md) has all 11 runs,
-what failed and why.
+The last row is a known mistake: the answer shows both rules, but calls one
+newer when nobody can tell. [docs/eval-report.md](docs/eval-report.md) has all
+12 runs, what failed and why.
 
 ## What works today
 
@@ -62,12 +62,14 @@ what failed and why.
 - **Data import** (`ingest/`): cleans the office's messy ledgers, unit numbers,
   contractors, tickets and messages. Bad rows go to a quarantine file with the
   reason, and IC and phone numbers are removed from messages.
-- **Evals** (`eval/`): 43 questions scored by code, with every run saved.
+- **Evals** (`eval/`): 43 questions scored by code, with every run saved. Saved
+  answers can be scored again without calling a model.
 
 ## Not built yet
 
 An agent that drafts notices, sorts tickets and schedules bookings, with the
-manager approving every change. The plan is in
+manager approving every change. The order of work is in
+[docs/plan.md](docs/plan.md), and the design is in
 [docs/architecture.md](docs/architecture.md) and
 [docs/security.md](docs/security.md).
 

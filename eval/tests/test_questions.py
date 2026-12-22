@@ -70,6 +70,23 @@ def test_expected_sections_are_headings(questions: list[Question]) -> None:
         )
 
 
+def test_undated_documents_have_no_date(questions: list[Question]) -> None:
+    undated = [q for q in questions if q.undated_file]
+    assert [q.id for q in undated] == ["Q17", "Q18", "Q27"]
+    for q in undated:
+        assert q.undated_file is not None
+        source = SEED_DOCS / q.undated_file.replace(".pdf", ".md")
+        lines = source.read_text(encoding="utf-8").splitlines()
+        assert "date:" in [line.strip() for line in lines]
+        assert f"## {q.undated_section}" in lines
+
+
+def test_undated_file_without_section_is_rejected(questions: list[Question]) -> None:
+    data = questions[16].model_dump() | {"undated_section": None}
+    with pytest.raises(ValidationError):
+        Question.model_validate(data)
+
+
 def test_facts_are_grounded(questions: list[Question]) -> None:
     for q in questions:
         text = seed_text(q.building).lower()

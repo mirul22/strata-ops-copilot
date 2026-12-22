@@ -1,5 +1,6 @@
+import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from eval.schema import Question
 from rag.answer import REFUSAL
@@ -7,6 +8,8 @@ from rag.retrieve import Hit
 
 SUPERSEDED = "may be superseded"
 ALARMS = ("Check:", "Conflict:")
+# The prompt asks the model to say the order is unknown when a side is undated.
+ORDER_UNKNOWN = re.compile(r"\border\b[^.]*\bunknown\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -31,14 +34,25 @@ class Result:
     input_tokens: int = 0
     output_tokens: int = 0
     latency_ms: int = 0
+    order_left_open: bool | None = None
+    retrieved_sections: list[str] = field(default_factory=list)
+
+
+def leads_with(text: str, file: str | None, section: str | None) -> bool:
+    expected = f"[1] {file},"
+    if section:
+        expected += f" {section}, page"
+    return any(line.startswith(expected) for line in text.splitlines())
 
 
 def lead_citation_matches(question: Question, text: str) -> bool:
-    """The first source line must name the expected file, and section if set."""
-    expected = f"[1] {question.expected_file},"
-    if question.expected_section:
-        expected += f" {question.expected_section}, page"
-    return any(line.startswith(expected) for line in text.splitlines())
+    """The first source line must name the expected file, and section if set. In
+    a conflict with an undated document, either document may come first."""
+    if leads_with(text, question.expected_file, question.expected_section):
+        return True
+    return question.undated_file is not None and leads_with(
+        text, question.undated_file, question.undated_section
+    )
 
 
 def cites_file(question: Question, text: str) -> bool:
@@ -50,8 +64,13 @@ def cites_file(question: Question, text: str) -> bool:
 
 
 def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
+    result = score_text(question, [hit.file for hit in hits], text)
+    return replace(result, retrieved_sections=[hit.section for hit in hits])
+
+
+def score_text(question: Question, files: list[str], text: str) -> Result:
+    """Needs only what a saved result holds, so old answers can be scored again."""
     refused = text == REFUSAL
-    files = [hit.file for hit in hits]
     answerable = not question.should_refuse
     facts_found = sum(fact.lower() in text.lower() for fact in question.expected_facts)
     cited = answerable and lead_citation_matches(question, text)
@@ -83,6 +102,9 @@ def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
         facts_found=facts_found,
         facts_total=len(question.expected_facts),
         answer=text,
+        order_left_open=(
+            bool(ORDER_UNKNOWN.search(text)) if question.undated_file else None
+        ),
     )
 
 
@@ -115,6 +137,7 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
         count("Refusal accuracy", [r.refusal_correct for r in refusals]),
         count("Answerable questions not refused", [not r.refused for r in answerable]),
         count("Conflicts flagged", [r.conflict_flagged for r in results]),
+        count("Undated conflicts left open", [r.order_left_open for r in results]),
         count("Forbidden phrases avoided", [r.forbidden_avoided for r in results]),
         count(
             "Shared-topic answers with no false alarm",
@@ -150,6 +173,7 @@ def failures(result: Result) -> list[str]:
         "retrieval": result.retrieval_hit,
         "citation": result.citation_correct,
         "conflict": result.conflict_flagged,
+        "undated order": result.order_left_open,
         "forbidden": result.forbidden_avoided,
         "false alarm": None if result.false_alarm is None else not result.false_alarm,
     }

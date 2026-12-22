@@ -12,6 +12,8 @@ def question(
     expected_section: str | None = "3. Renovation",
     expected_facts: list[str] | None = None,
     forbidden_facts: list[str] | None = None,
+    undated_file: str | None = None,
+    undated_section: str | None = None,
 ) -> Question:
     refuse = category == "refusal"
     return Question(
@@ -24,6 +26,8 @@ def question(
         expected_section=None if refuse else expected_section,
         expected_facts=[] if refuse else (expected_facts or ["RM 1,000"]),
         forbidden_facts=forbidden_facts or [],
+        undated_file=undated_file,
+        undated_section=undated_section,
     )
 
 
@@ -187,3 +191,60 @@ def test_expected_file_cited_second_counts_for_any_source() -> None:
 def test_any_source_not_scored_for_refusal_questions() -> None:
     q = question("refusal", None, None)
     assert score(q, [hit()], REFUSAL).cited_anywhere is None
+
+
+UNDATED_FIRST = (
+    "{body}\n\nSources:\n[1] mer-by-laws.pdf, 3. Barbecue pit, page 1, undated"
+    "\n[2] mer-agm-2025.pdf, 4. Barbecue pit, page 1, dated 2025-06-14"
+)
+
+
+def undated_question() -> Question:
+    return question(
+        "conflict",
+        "mer-agm-2025.pdf",
+        "4. Barbecue pit",
+        undated_file="mer-by-laws.pdf",
+        undated_section="3. Barbecue pit",
+    )
+
+
+def undated_result(body: str) -> Result:
+    hits = [hit("mer-agm-2025.pdf"), hit("mer-by-laws.pdf")]
+    return score(undated_question(), hits, UNDATED_FIRST.format(body=body))
+
+
+def test_score_undated_conflict_accepts_undated_document_first() -> None:
+    result = undated_result("10 pm [1], 11 pm [2]. Conflict: the order is unknown.")
+    assert result.citation_correct
+    assert result.conflict_flagged
+    assert failures(result) == []
+
+
+def test_score_undated_conflict_rejects_a_third_document_first() -> None:
+    text = "10 pm [1].\n\nSources:\n[1] mer-house-rules.pdf, 3. Pets, page 1, dated x"
+    result = score(undated_question(), [hit("mer-agm-2025.pdf")], text)
+    assert result.citation_correct is False
+
+
+def test_score_dated_conflict_still_needs_newer_document_first() -> None:
+    q = question("conflict", "mer-agm-2025.pdf", "4. Barbecue pit")
+    text = UNDATED_FIRST.format(body="Conflict: [2] is newer.")
+    assert score(q, [hit("mer-agm-2025.pdf")], text).citation_correct is False
+
+
+def test_score_undated_conflict_that_picks_a_side_fails_order() -> None:
+    # Run 11, Q18: the source was accepted but the answer still chose the AGM.
+    result = undated_result("Conflict: [2] is newer (2025) and applies over [1].")
+    assert result.citation_correct
+    assert result.order_left_open is False
+    assert failures(result) == ["undated order"]
+
+
+def test_score_order_not_scored_without_undated_document() -> None:
+    assert scored(question(), [hit()]).order_left_open is None
+
+
+def test_score_keeps_section_of_each_retrieved_passage() -> None:
+    result = scored(question(), [hit(), hit(section="5. Pets")])
+    assert result.retrieved_sections == ["3. Renovation", "5. Pets"]

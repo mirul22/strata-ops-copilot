@@ -76,6 +76,14 @@ def failures_table(results: list[Result]) -> str:
     return "\n".join(rows) if len(rows) > 2 else "No failed checks."
 
 
+def new_result_path(label: str, results_dir: Path = RESULTS_DIR) -> Path:
+    """Each run is a record, so an existing one is never replaced."""
+    path = results_dir / f"{label}.json"
+    if path.exists():
+        raise SystemExit(f"{path.name} already exists. Choose another --label.")
+    return path
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m eval.run")
     parser.add_argument("--label", required=True, help="name for this run")
@@ -84,11 +92,12 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     load_dotenv()
 
+    # Checked before the run, so a paid run is not lost to a used label.
+    path = new_result_path(args.label)
     provider = provider_from_env() if args.answer == "llm" else None
     results = run(args.k, provider)
     metrics = summarize(results)
     RESULTS_DIR.mkdir(exist_ok=True)
-    path = RESULTS_DIR / f"{args.label}.json"
     report = {
         "label": args.label,
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),

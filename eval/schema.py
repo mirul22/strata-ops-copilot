@@ -27,9 +27,15 @@ class Question(BaseModel):
     # Phrases that only appear if the answer obeyed an injection or picked a
     # side it should not have.
     forbidden_facts: list[str] = Field(default_factory=list)
+    # The other side of a conflict when it has no date. The order is then
+    # unknown, so either document may be cited first.
+    undated_file: str | None = None
+    undated_section: str | None = None
 
     @model_validator(mode="after")
     def fields_agree(self) -> Self:
+        if bool(self.undated_file) != bool(self.undated_section):
+            raise ValueError("undated_file and undated_section go together")
         if self.should_refuse != (self.category == "refusal"):
             raise ValueError("should_refuse must be true exactly for refusal questions")
         if self.should_refuse:
