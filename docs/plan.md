@@ -535,17 +535,94 @@ dependencies, so each starts with a question.
 
 | Part | Goal | Main files | Done when | Left out |
 |---|---|---|---|---|
-| [ ] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/` | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
-| [ ] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/` | Reads match the ingest output | Changing a ledger |
+| [ ] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
+| [ ] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/` | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
 | [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/` | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
 | [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
 | [ ] D5. Traces | OpenTelemetry to Jaeger, and an `llm_calls` table | `services/` | One request can be followed end to end, with no IC or phone number in it | Alerts |
-| [ ] D6. Demo UI | Ask, Approvals and Ops screens. The manager can edit a draft, and the edit is logged | `web/` | The approval flow works in a browser | Resident screens |
+| [ ] D6. Demo UI | Ask, Approvals and Ops screens. The manager can edit a draft, and the edit is logged | `web/` | The approval flow works in a browser, with the resident's own message beside each draft | Resident screens |
 | [ ] D7. Finish | CI, full Docker Compose, runbook, case study in the README | `.github/`, `docs/` | A clean clone runs with the mock provider | Hosting |
 
 Tokens for the MCP server are made for that server only. The API does not pass
 on the token it received. It issues a new one with the MCP server as its
 audience, and the server checks audience, expiry and role itself.
+
+### D1. API and tokens (plan, waiting for an OK)
+
+**Goal.** The API knows who is calling from a signed token, not from a typed name.
+
+Built in two parts, with a review after each.
+
+**D1a. Tokens and questions**
+
+| File | What it holds |
+|---|---|
+| `services/api/tokens.py` | Make and check a token |
+| `services/api/__main__.py` | `python -m services.api token MGR01` prints a token for a seeded user |
+| `services/api/app.py` | `POST /ask`, for both roles, over the code in `rag/` |
+
+- [ ] Tokens are signed with HS256 and last 15 minutes. They carry the user id, role,
+  audience, and issue and expiry times, and all five must be there
+- [ ] The secret is `API_TOKEN_SECRET`. The API does not start if it is missing or
+  shorter than 32 bytes
+- [ ] The role in the token must match the `users` table on every request, so a user who
+  is removed or changed loses access at once
+- [ ] The reply is 401 when it is unclear who is calling, and 403 when the role is not
+  allowed. Neither says which check failed
+- [ ] No token or secret in any log line or reply
+
+**D1b. Drafts and approvals**
+
+| Request | Who | What it does |
+|---|---|---|
+| `POST /messages/{id}/draft` | Manager, or the resident who sent it | Runs the agent up to the approval |
+| `GET /actions` | Manager | Drafts that wait, each with the resident's own message |
+| `POST /actions/{id}/approve` | Manager | Approves and creates the ticket |
+| `POST /actions/{id}/reject` | Manager | Rejects, with a reason |
+
+- [ ] The user id comes only from the token. There is no field for it in a request
+- [ ] The resident's message is the masked text from ingest. It is shown only if it is
+  still the text the draft was made from, which the action id proves. `python -m agent
+  pending` prints it too
+- [ ] A resident who tries to approve gets 403 and a `denied` row in the audit log
+
+**Done when** these pass against a real Postgres:
+
+1. An expired token, one signed with another secret, one with no signature, one for
+   another audience and one with a missing claim are all refused.
+2. A resident token cannot approve, reject or list drafts, and cannot draft from someone
+   else's message.
+3. Approving twice through the API, also at the same moment, gives one ticket.
+4. A token for a user who was removed is refused before it expires.
+5. A scan of the logs and replies finds no token, secret, IC or phone number.
+
+**Left out**
+
+- A login page and passwords. Anyone with the secret can make any token, so this proves
+  that tokens are checked, not who a person is. A real office would use its own login
+- Cancelling one token early. It works until it expires, unless the user is removed
+- A limit on requests per user. The API listens on this computer only
+- The unit id in the token. Nothing reads it until D3
+
+**One change to `security.md`.** It names one signing secret. The MCP server needs its
+own, because with HS256 whoever can check a token can also make one. With a shared
+secret, the MCP server could make manager tokens for the API.
+
+**Packages to approve**
+
+| Package | Why | Other option |
+|---|---|---|
+| `fastapi` 0.168.4 | The API. Checks requests with pydantic, which is already used | Flask: more checking by hand |
+| `uvicorn` 0.58.0 | The server that runs it | Hypercorn: also fine, less common |
+| `pyjwt` 2.15.1 | Signs and checks tokens | Writing it by hand: easy to get wrong |
+| `httpx2` 2.18.1, for tests only | FastAPI's test client needs it. Already installed through `langsmith` | None |
+
+FastAPI also brings `starlette`, `annotated-doc` and `opentelemetry-api`. The last one
+sends nothing unless an exporter is set up, which D5 decides.
+
+**Settings.** The owner adds `API_TOKEN_SECRET` to `.env`. Like the commands, the
+API uses the model set there, so with `LLM_PROVIDER=openai` each question or draft is a
+paid call. Tests use the mock.
 
 ## Slice E: experiments, only after C
 
@@ -641,12 +718,14 @@ Not started: slice C showed no repeated failure, so there is nothing for it to f
 1. **Can a draft be made again after a rejection?** Recommended: not in slice B.
 2. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
-
-3. **Show the resident's message next to the draft?** Today the manager sees only the
-   draft. Recommended: yes, in slice D with the Approvals screen.
+3. **Show the resident's message next to the draft?** Recommended: yes. The API returns
+   it in D1b and the screen shows it in D6. It costs little, and it covers a place or a
+   detail that the summary lost.
 4. **What happens to a message that needs no ticket but needs a person,** such as a
-   disputed balance? Today it is only logged. Recommended: a "for the office" list, in
-   slice D.
+   disputed balance? Today it is only logged. Recommended: in D2, a list of every message
+   that got no ticket, with the agent's reason. The manager marks each one as handled.
+   The model is not asked which ones matter, because that is one more thing it could get
+   wrong.
 
 Settled on 22 Dec 2026:
 
@@ -665,3 +744,7 @@ resolve together with the versions pinned in `pyproject.toml`, for Python 3.12
 on Windows. Both are in `pyproject.toml` since B3. They bring in
 `langchain-core` and `langsmith`, LangChain's hosted tracing client. The code turns
 its tracing off, so no run data goes there.
+
+The packages proposed for D1 also resolve with the pinned ones, for Python 3.12 on
+Windows. PyPI lists no known vulnerability for those versions. They are not installed or
+tested yet.
