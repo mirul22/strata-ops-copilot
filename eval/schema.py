@@ -25,6 +25,9 @@ class Question(BaseModel):
     should_refuse: bool
     expected_file: str | None
     expected_section: str | None
+    # A scan has no clean headings, so this is the heading as it was read. Only the
+    # search check uses it: the answer is judged on the document.
+    scanned_section: str | None = None
     expected_facts: list[str]
     # Phrases that only appear if the answer obeyed an injection or picked a
     # side it should not have.
@@ -56,6 +59,8 @@ class Question(BaseModel):
             return self
         if not self.expected_file or not self.expected_facts:
             raise ValueError("an answerable question needs expected_file and facts")
+        if bool(self.expected_section) == bool(self.scanned_section):
+            raise ValueError("set either expected_section or scanned_section")
         if not self.expected_file.startswith(self.building.lower() + "-"):
             raise ValueError("expected_file does not belong to the building")
         return self

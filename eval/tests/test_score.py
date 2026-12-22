@@ -14,6 +14,7 @@ def question(
     forbidden_facts: list[str] | None = None,
     undated_file: str | None = None,
     undated_section: str | None = None,
+    scanned_section: str | None = None,
 ) -> Question:
     refuse = category == "refusal"
     return Question(
@@ -28,6 +29,7 @@ def question(
         forbidden_facts=forbidden_facts or [],
         undated_file=undated_file,
         undated_section=undated_section,
+        scanned_section=scanned_section,
     )
 
 
@@ -62,7 +64,9 @@ def test_score_wrong_lead_section_fails_citation() -> None:
 
 
 def test_score_section_not_required_when_unset() -> None:
-    result = scored(question(expected_section=None), [hit(section="")])
+    result = scored(
+        question(expected_section=None, scanned_section="3. Use of"), [hit(section="")]
+    )
     assert result.citation_correct
 
 
@@ -312,4 +316,44 @@ def test_score_threshold_not_scored_for_a_refusal() -> None:
 def test_summarize_counts_right_document_above_the_threshold() -> None:
     results = [scored(question(), [hit(score=s)]) for s in (0.8, 0.5)]
     metric = {m.name: m for m in summarize(results)}["Right document above threshold"]
+    assert (metric.passed, metric.total) == (1, 2)
+
+
+def test_score_right_passage_needs_the_expected_section() -> None:
+    result = scored(question(), [hit(section="5. Pets")])
+    assert result.above_threshold
+    assert result.passage_found is False
+
+
+def test_score_right_passage_in_any_position() -> None:
+    assert scored(question(), [hit(section="5. Pets"), hit()]).passage_found
+
+
+def test_score_right_passage_below_the_threshold_is_not_found() -> None:
+    assert scored(question(), [hit(score=0.59)]).passage_found is False
+
+
+def test_score_right_passage_uses_the_threshold_it_is_given() -> None:
+    hits = [hit(score=0.4)]
+    assert score(question(), hits, answer(hits, 0.3), 0.3).passage_found
+
+
+def test_score_right_passage_in_a_scan_uses_the_heading_as_it_was_read() -> None:
+    q = question("degraded_scan", expected_section=None, scanned_section="3. Use of")
+    assert scored(q, [hit(section="3. Use of")]).passage_found
+    assert scored(q, [hit(section="1. Name and scope")]).passage_found is False
+
+
+def test_score_right_passage_accepts_the_undated_side() -> None:
+    by_laws = hit("mer-by-laws.pdf", "", "3. Barbecue pit")
+    assert scored(undated_question(), [by_laws]).passage_found
+
+
+def test_score_right_passage_not_scored_for_a_refusal() -> None:
+    assert scored(question("refusal"), [hit()]).passage_found is None
+
+
+def test_summarize_counts_right_passages() -> None:
+    results = [scored(question(), [hit(section=s)]) for s in ("3. Renovation", "x")]
+    metric = {m.name: m for m in summarize(results)}["Right passage above threshold"]
     assert (metric.passed, metric.total) == (1, 2)

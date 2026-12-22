@@ -27,6 +27,8 @@ MEASURED = (
     "retrieved_sections",
     "retrieved_scores",
     "above_threshold",
+    "passage_found",
+    "search_ms",
 )
 
 

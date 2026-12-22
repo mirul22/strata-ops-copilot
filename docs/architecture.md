@@ -17,7 +17,7 @@ UI yet.
 | `ingest/` | `python -m ingest` | Cleans the files, quarantines bad rows, removes IC and phone numbers from messages, writes a data-quality report. Output is files, not database tables |
 | `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
 | `eval/` | `python -m eval.run` | Scores 43 questions and saves each run |
-| `db` | `docker compose up -d` | Postgres with pgvector. Holds one table, `doc_chunks` |
+| `db` | `docker compose up -d` | Postgres with pgvector. Holds `doc_chunks`, plus `doc_chunks_multilingual` while that embedding is on trial |
 
 Document embeddings run locally with fastembed (`BAAI/bge-small-en-v1.5`), so
 indexing needs no API key. Answers come from OpenAI, or from the mock provider

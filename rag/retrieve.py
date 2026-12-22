@@ -3,14 +3,15 @@ from functools import cache
 
 import psycopg
 from fastembed import TextEmbedding
+from psycopg import sql
 
-from rag.index import MODEL
+from rag.embedding import DEFAULT, Embedding
 from rag.store import vector_literal
 
 SEARCH = """
 SELECT file, building, doc_type, coalesce(date::text, ''), section, page, content,
        1 - (embedding <=> %(v)s::vector) AS score
-FROM doc_chunks
+FROM {table}
 WHERE %(b)s::text IS NULL OR building = %(b)s
 ORDER BY embedding <=> %(v)s::vector
 LIMIT %(k)s
@@ -30,12 +31,12 @@ class Hit:
 
 
 @cache
-def embedder() -> TextEmbedding:
-    return TextEmbedding(MODEL)
+def embedder(model: str) -> TextEmbedding:
+    return TextEmbedding(model)
 
 
-def embed_query(text: str) -> list[float]:
-    return [float(x) for x in next(iter(embedder().query_embed(text)))]
+def embed_query(text: str, embedding: Embedding = DEFAULT) -> list[float]:
+    return [float(x) for x in next(iter(embedder(embedding.model).query_embed(text)))]
 
 
 def retrieve(
@@ -43,6 +44,8 @@ def retrieve(
     vector: list[float],
     k: int = 5,
     building: str | None = None,
+    embedding: Embedding = DEFAULT,
 ) -> list[Hit]:
     params = {"v": vector_literal(vector), "b": building, "k": k}
-    return [Hit(*row) for row in conn.execute(SEARCH, params)]
+    search = sql.SQL(SEARCH).format(table=sql.Identifier(embedding.table))
+    return [Hit(*row) for row in conn.execute(search, params)]

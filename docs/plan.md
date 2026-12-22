@@ -174,16 +174,41 @@ the English words.
 | Translate to English first | One model call before search | Paid, adds a wait |
 | HyDE | The model drafts an answer, and search uses the draft | Paid, adds a wait |
 
-- [ ] New metric first: right passage above the threshold. The right document alone
+- [x] New metric first: right passage above the threshold. The right document alone
   is too easy to find, with three to five documents per building
 - [ ] For each, report the right document and passage found, the right source
   first, cost and added time, for English and Malay separately
-- [ ] Set the threshold again for a new embedding model. 0.60 was chosen for the
-  current one and means nothing for another
+- [x] Set the threshold again for a new embedding model. For fix 1 it would be about
+  0.55, and not needed after the result
 - [ ] Run all 43 English questions as well, so a fix for Malay does not make English
   worse
 - [ ] Ask before each paid run. The question is redacted before it is sent
-- [ ] Try fixes in a separate table, so the working index is not replaced
+- [x] Try fixes in a separate table, so the working index is not replaced:
+  `rag/embedding.py` lists each embedding model with its table and threshold,
+  and `--embedding multilingual` picks the trial one. It answers with extracts only
+- [x] Save the search time of each question, as embedding plus database
+- [x] Run fix 1, the multilingual embedding, on both question sets, and the current
+  embedding again on both so the times can be compared
+- [x] For the scanned by-laws, name the heading as it was read (`scanned_section`),
+  so finding another part of the scan no longer counts as right
+- [ ] Fix 2, translate the question first. Needs an OK for one paid run
+- [ ] Fix 3, HyDE. Needs an OK for one paid run
+- [ ] Remove the code and table of the fixes that are not chosen
+
+Rules for a fix, set on 22 Dec 2026 before any fix was run:
+
+- In Malay, the right passage is found in at least 14 of 15, and the right source
+  comes first at most one time less than in the 15 English partners.
+- In the 36 answerable English questions, the right passage is found at most one
+  time less than with the current search.
+- A new threshold is chosen from the English questions only, so it is not tuned to
+  the 15 Malay ones.
+- If more than one fix passes, the cheaper and faster one wins. If none does, the
+  report says so.
+
+Fix 1 result, 22 Dec 2026: rejected, it meets none of the three rules. It finds the
+right passage in all 5 standard Malay questions, but not in short forms, and it
+loses the scanned by-laws in English. See the eval report.
 
 A HyDE draft is only used to search. It is never shown or cited, because the
 model may have made it up.

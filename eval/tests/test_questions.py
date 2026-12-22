@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from data.generate.__main__ import main as generate
 from eval.schema import Question, load_questions, question_set
+from rag.index import load_chunks
 
 ROOT = Path(__file__).parents[2]
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
@@ -69,6 +70,23 @@ def test_expected_sections_are_headings(questions: list[Question]) -> None:
             f"## {q.expected_section}"
             in source.read_text(encoding="utf-8").splitlines()
         )
+
+
+def test_scanned_sections_hold_the_answer(
+    questions: list[Question], docs_dir: Path
+) -> None:
+    chunks = {(c.meta.file, c.section) for c in load_chunks(docs_dir)}
+    scanned = [q for q in questions if q.scanned_section]
+    assert [q.id for q in scanned] == ["Q23", "Q24", "Q25", "Q40", "Q53"]
+    assert all((q.expected_file, q.scanned_section) in chunks for q in scanned)
+
+
+def test_answerable_question_without_any_section_is_rejected(
+    questions: list[Question],
+) -> None:
+    data = questions[22].model_dump() | {"scanned_section": None}
+    with pytest.raises(ValidationError):
+        Question.model_validate(data)
 
 
 def test_undated_documents_have_no_date(questions: list[Question]) -> None:

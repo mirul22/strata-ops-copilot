@@ -1,8 +1,7 @@
+from rag.embedding import DEFAULT
 from rag.retrieve import Hit
 
-# Off-topic questions topped out near 0.47 and on-topic ones started at 0.65
-# (bge-small, 12 documents), so 0.60 sits in the gap.
-THRESHOLD = 0.60
+THRESHOLD = DEFAULT.threshold
 # A newer document only leads when it scores this close to the best hit, so a
 # newer but unrelated chunk cannot win.
 NEAR_TIE = 0.05

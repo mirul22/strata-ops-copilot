@@ -3,13 +3,15 @@ import json
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from time import perf_counter
 from typing import Literal
 
 from dotenv import load_dotenv
 
 from eval.schema import load_questions, question_set
 from eval.score import Metric, Result, failed_at, failures, score, summarize
-from rag.answer import THRESHOLD, answer
+from rag.answer import answer
+from rag.embedding import DEFAULT, DEFAULT_NAME, EMBEDDINGS, Embedding
 from rag.llm import Provider, provider_from_env
 from rag.llm_answer import llm_answer
 from rag.retrieve import embed_query, retrieve
@@ -21,19 +23,29 @@ RESULTS_DIR = EVAL_DIR / "results"
 
 
 def run(
-    k: int, provider: Provider | None, name: Literal["english", "malay"] = "english"
+    k: int,
+    provider: Provider | None,
+    name: Literal["english", "malay"] = "english",
+    embedding: Embedding = DEFAULT,
 ) -> list[Result]:
     """With no provider the answer is the extract; otherwise the LLM writes it."""
     results = []
+    # Loads the model, so the first question is timed like the rest.
+    embed_query("warm up", embedding)
     with connect() as conn:
         for question in question_set(load_questions(QUESTIONS), name):
-            vector = embed_query(question.question)
-            hits = retrieve(conn, vector, k, question.building)
+            start = perf_counter()
+            vector = embed_query(question.question, embedding)
+            hits = retrieve(conn, vector, k, question.building, embedding)
+            search_ms = round((perf_counter() - start) * 1000)
             if provider is None:
-                results.append(score(question, hits, answer(hits)))
+                text = answer(hits, embedding.threshold)
+                result = score(question, hits, text, embedding.threshold)
+                results.append(replace(result, search_ms=search_ms))
                 continue
             generated = llm_answer(question.question, hits, provider)
             result = score(question, hits, generated.text)
+            result = replace(result, search_ms=search_ms)
             if generated.completion:
                 result = replace(
                     result,
@@ -94,20 +106,25 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("-k", type=int, default=5)
     parser.add_argument("--answer", choices=["extract", "llm"], default="extract")
     parser.add_argument("--questions", choices=["english", "malay"], default="english")
+    parser.add_argument("--embedding", choices=list(EMBEDDINGS), default=DEFAULT_NAME)
     args = parser.parse_args(argv)
+    if args.answer == "llm" and args.embedding != DEFAULT_NAME:
+        parser.error(f"--embedding {args.embedding} is on trial: use --answer extract")
+    embedding = EMBEDDINGS[args.embedding]
     load_dotenv()
 
     # Checked before the run, so a paid run is not lost to a used label.
     path = new_result_path(args.label)
     provider = provider_from_env() if args.answer == "llm" else None
-    results = run(args.k, provider, args.questions)
+    results = run(args.k, provider, args.questions, embedding)
     metrics = summarize(results)
     RESULTS_DIR.mkdir(exist_ok=True)
     report = {
         "label": args.label,
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "k": args.k,
-        "threshold": THRESHOLD,
+        "threshold": embedding.threshold,
+        "embedding": embedding.model,
         "answer": args.answer,
         "questions": args.questions,
         "provider": provider.name if provider else None,
@@ -118,7 +135,8 @@ def main(argv: list[str] | None = None) -> None:
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     answered_by = provider.name if provider else "extract"
-    print(f"Run '{args.label}', k={args.k}, threshold={THRESHOLD}, {answered_by}\n")
+    print(f"Run '{args.label}', k={args.k}, {answered_by}")
+    print(f"Embedding: {embedding.model}, threshold={embedding.threshold}\n")
     print(metrics_table(metrics))
     print()
     print(category_table(results))

@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from eval.schema import Question
-from rag.answer import REFUSAL, passing
+from rag.answer import REFUSAL, THRESHOLD, passing
 from rag.retrieve import Hit
 
 SUPERSEDED = "may be superseded"
@@ -42,6 +42,8 @@ class Result:
     retrieved_scores: list[float] = field(default_factory=list)
     # None in runs saved before scores were kept, and for refusal questions.
     above_threshold: bool | None = None
+    passage_found: bool | None = None
+    search_ms: int = 0
 
 
 def leads_with(text: str, file: str | None, section: str | None) -> bool:
@@ -80,15 +82,27 @@ def plain(text: str) -> str:
     return TIME_COLON.sub(".", text.lower())
 
 
-def score(question: Question, hits: Sequence[Hit], text: str) -> Result:
+def is_right_passage(question: Question, hit: Hit) -> bool:
+    if hit.file == question.expected_file:
+        return hit.section == (question.expected_section or question.scanned_section)
+    return (hit.file, hit.section) == (question.undated_file, question.undated_section)
+
+
+def score(
+    question: Question, hits: Sequence[Hit], text: str, threshold: float = THRESHOLD
+) -> Result:
     result = score_text(question, [hit.file for hit in hits], text)
-    used = {hit.file for hit in passing(list(hits))}
+    used = passing(list(hits), threshold)
+    answerable = not question.should_refuse
     return replace(
         result,
         retrieved_sections=[hit.section for hit in hits],
         retrieved_scores=[round(hit.score, 4) for hit in hits],
         above_threshold=(
-            None if question.should_refuse else question.expected_file in used
+            question.expected_file in {hit.file for hit in used} if answerable else None
+        ),
+        passage_found=(
+            any(is_right_passage(question, hit) for hit in used) if answerable else None
         ),
     )
 
@@ -153,6 +167,7 @@ def summarize(results: Sequence[Result]) -> list[Metric]:
     return [
         count("Retrieval hit rate", [r.retrieval_hit for r in results]),
         count("Right document above threshold", [r.above_threshold for r in results]),
+        count("Right passage above threshold", [r.passage_found for r in results]),
         count("Citation correctness", [r.citation_correct for r in results]),
         count(
             "Citation correctness (any source)",

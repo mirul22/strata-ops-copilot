@@ -916,8 +916,7 @@ questions the best passage scored 0.64 to 0.69 and was wrong each time. The
 threshold does not catch this, so a resident could get an unrelated rule.
 
 "Right passage" was worked out from the two saved files. It uses the section named
-in the question set. The scanned Seroja by-laws have no section, so Q53 and its
-partner count the document only.
+in the question set.
 
 ### Decision
 
@@ -932,9 +931,78 @@ Both had to be met, so **search is worse in Malay**, and the three fixes are
 compared next. The first rule was too easy to pass. The comparison will use the
 right passage, not only the right document.
 
+## Malay search, fix 1: a multilingual embedding model
+
+Run on 22 Dec 2026 with extracts, so no model was called and it cost nothing.
+`paraphrase-multilingual-mpnet-base-v2` was indexed in its own table. The current
+model ran again next to it and gave the same results as before.
+
+```
+python -m rag.index --embedding multilingual
+python -m eval.run --label multi-english --embedding multilingual
+python -m eval.run --label multi-malay --questions malay --embedding multilingual
+```
+
+The multilingual runs used no threshold, so its column is a best case.
+
+| Check | Current model | Multilingual |
+|---|---|---|
+| Malay: right passage found | 9/15 | 12/15 |
+| Malay: right source first | 5/15 | 8/15 |
+| The 15 English partners: right source first | 11/15 | 11/15 |
+| English: right passage found | 36/36 | 32/36 |
+| English: conflicts flagged | 5/5 | 2/5 |
+| Median search time | 6 to 11 ms | 56 to 60 ms |
+| Download | 0.07 GB | 1.06 GB |
+
+Right passage found, by style, five questions each:
+
+| Style | Current model | Multilingual |
+|---|---|---|
+| Standard Malay | 1/5 | 5/5 |
+| Malay short forms | 3/5 | 3/5 |
+| Manglish | 5/5 | 4/5 |
+
+### What this says
+
+**It fixes formal Malay and nothing else.** All five standard questions now find
+the right passage. Short forms such as "blh reno dr pkul brp" (Q51) are still not
+understood, and the one question with Chinese characters (Q52) got worse.
+
+**It loses the scanned document.** The four English questions about the scanned
+Seroja by-laws, and Q53, all found the wrong part of it. The current model copes
+with the scanning errors.
+
+**It flags fewer conflicts in English.** Both documents were still found in Q16,
+Q17 and Q39, but their scores are further apart than 0.05, the gap within which
+the newer one goes first. That gap was set for the current model. It could be set
+again, so this alone would not rule the model out.
+
+**A threshold makes it worse.** The lowest score of a right passage in English is
+0.59, so a threshold chosen from English would be about 0.55. Malay would then
+keep 8 of 15.
+
+### A mistake in the check
+
+The saved runs show 36/36 and 13/15 for the right passage. That was too generous.
+The scan has no clean headings, so any part of it counted as right. The question
+set now names the heading as it was read, `scanned_section`, and the numbers above
+were counted again from the saved passages. The current model's numbers do not
+change.
+
+### Decision
+
+| Rule, set before the run | Result |
+|---|---|
+| Malay: right passage in at least 14 of 15 | Not met, 12 at best |
+| Malay: right source first at most one less than the English partners | Not met, 8 against 11 |
+| English: right passage at most one less than now | Not met, 32 against 36 |
+
+**Fix 1 is rejected.** The current model stays. The trial table is kept until all
+three fixes are compared.
+
 ## Next change
 
-- Malay search: compare three fixes, one at a time, starting with a multilingual
-  embedding model.
+- Malay search: try fix 2, translating the question to English before the search.
 - Scanned documents: record extraction quality per document in the
   data-quality report.
