@@ -4,8 +4,9 @@
 > data are fictional. Nothing here is legal advice.
 
 What is done, what comes next, and how each part will be judged. Work goes
-one slice at a time, in this order, with a review after each one. Written
-22 Dec 2026.
+one slice at a time, in this order, with a review after each one. Written on
+22 Dec 2026 and revised the same day, when slice A2 was added and slice E
+changed.
 
 A ticked box means the code exists and its checks were run. Everything else
 is planned.
@@ -26,10 +27,10 @@ is planned.
 Open from earlier work:
 
 - [ ] Extraction quality per document in the data-quality report, for the
-  badly scanned Seroja by-laws (SI-08). Not in any slice yet, see question 5.
+  badly scanned Seroja by-laws (SI-08). Not in any slice yet, see question 6.
 - [x] Save the section of each retrieved passage in the eval results (slice A).
 - [ ] Code guard for undated conflicts, so the answer says the order is unknown.
-  Found in slice A. Suggested before slice B.
+  Found in slice A. Not in any slice yet, see question 1.
 
 ## Rules for every slice
 
@@ -56,7 +57,7 @@ is USD 0.10 per million input tokens and USD 0.50 per million output tokens.
 It reasons before answering, at `medium` effort by default, and those hidden
 tokens are billed as output.
 
-### A1. Scorer, no model call
+### Part 1: scorer, no model call
 
 - [x] `eval/schema.py`, `eval/questions.jsonl`: optional `undated_file` and
   `undated_section`, set on Q17, Q18 and Q27, which all use the undated Cempaka
@@ -85,7 +86,7 @@ Tests:
 - `undated_file` really has no date in the seed documents
 - re-scoring keeps answers, tokens and latency, and refuses to overwrite
 
-### A2. One paid run on the new model
+### Part 2: one paid run on the new model
 
 - [x] The owner sets `OPENAI_MODEL=gpt-6-luna` in `.env` and approves the run.
 - [x] Run the 43 questions with the same prompt and settings as run 11.
@@ -114,6 +115,85 @@ Rule for the decision, set before the run:
 after the owner accepts it: update `.env.example` and the README.
 
 **Left out.** Prompt changes, and other models unless this one fails.
+
+## Slice A2: Malay questions
+
+**Goal.** Find out whether search still works when a resident asks in Malay, and
+fix it only if it does not.
+
+The embedding model, `bge-small-en-v1.5`, is English-only, and every rule
+document is in English.
+
+### Step 1: questions, no model call
+
+- [ ] 12 new questions, Q44 to Q55: 8 in Malay and 4 mixed, four per building.
+  Each asks the same thing as an existing English question, so the only
+  difference is the language
+- [ ] `eval/schema.py`, `eval/questions.jsonl`: a new category, `malay`, and a
+  field `same_as` that names the English question
+- [ ] `eval/score.py`: the 43 English questions and the Malay ones are reported
+  separately, so the 43-question results stay comparable
+- [ ] **Stop.** The owner checks the Malay wording before any run
+
+### Step 2: measure search, no change and no cost
+
+- [ ] Run with `--answer extract`, which needs no model. For the 12 Malay
+  questions and their 12 English partners, report the right document in the top
+  5, the right document above the 0.60 threshold, and the right source first
+- [ ] `eval/run.py`: save the score of each passage, to show how close Malay
+  questions come to the threshold
+
+Rule for the decision, set before the run: if at least 11 of 12 Malay questions
+have the right document above the threshold, and the right source comes first at
+most one time less than in English, search has not got worse. Then nothing
+changes and step 3 is skipped.
+
+### Step 3: only if search got worse, compare three fixes one at a time
+
+| Fix | What changes | Cost |
+|---|---|---|
+| Multilingual embedding model | The index is rebuilt with another model. Suggested: `paraphrase-multilingual-mpnet-base-v2`, 1 GB, already in fastembed, so no new package | No model call, larger download |
+| Translate to English first | One model call before search | Paid, adds a wait |
+| HyDE | The model drafts an answer, and search uses the draft | Paid, adds a wait |
+
+- [ ] For each, report the right document found, the right source first, cost and
+  added time, for English and Malay separately
+- [ ] Set the threshold again for a new embedding model. 0.60 was chosen for the
+  current one and means nothing for another
+- [ ] Ask before each paid run. The question is redacted before it is sent
+- [ ] Try fixes in a separate table, so the working index is not replaced
+
+A HyDE draft is only used to search. It is never shown or cited, because the
+model may have made it up.
+
+### Step 4: answers
+
+- [ ] One paid run of the 12 questions with the chosen search, with an OK first.
+  Read every answer by hand
+
+Four checks in the code only understand English, so good search alone may not be
+enough:
+
+- **The conflict check** compares English words. Tried on 22 Dec 2026: "Can I
+  renovate on Sunday?" triggers it, and the same question with "hari Ahad" does
+  not.
+- **The refusal** counts only as one exact English sentence.
+- **Fact recall** looks for the English wording of a rule.
+- **"Undated conflicts left open"** looks for the English words "order" and
+  "unknown".
+
+**Tests.**
+
+- every `same_as` names an English question with the same expected source
+- the 43-question totals do not change when the Malay questions are added
+- passage scores are saved
+- if step 3 is needed: a fix never changes the working index, and IC and phone
+  numbers are redacted before a translation or HyDE call
+
+**Done when** the eval report shows the results and a clear decision, even if the
+decision is to change nothing.
+
+**Left out.** Malay rule documents, and other languages.
 
 ## Slice B: approval agent, command line only
 
@@ -255,7 +335,7 @@ and the report says how many.
   call. It costs a little and changes nothing.
 - The word list for waivers can be worded around. The real protection is that
   nothing in the system can change a fee, and the manager reads every draft.
-- Resident names are not redacted, only IC and phone numbers. See question 3.
+- Resident names are not redacted, only IC and phone numbers. See question 4.
 - An approval queue is the wrong tool for an emergency such as message M16, a
   lift stuck with people inside. The draft is marked high priority and listed
   first, but the office must still phone.
@@ -290,7 +370,8 @@ latency.
 **Tests.** The scorer on made-up results, including one unapproved write that
 must be caught.
 
-**Done when** the eval report has the results, including every failure.
+**Done when** every scenario has a pass or fail with a reason, and the results are
+in the eval report, failures included.
 
 **Left out.** Judging the wording of a summary. A person reads those.
 
@@ -315,23 +396,43 @@ audience, and the server checks audience, expiry and role itself.
 
 ## Slice E: experiments, only after C
 
-### E1. Search tuning
+### E1. Code search loop
 
-- [ ] A loop that tries retrieval settings (number of passages, threshold,
-  near-tie margin, chunk size) and keeps the best
-- [ ] Hold back questions the loop never sees, and report both scores
+A model proposes new versions of the function that splits or ranks passages. A
+script scores each version. The right source must still be found. Among the
+versions that manage that, the one that sends the least text wins.
 
-Two things to settle first:
+| File | What it holds |
+|---|---|
+| `experiments/search_loop/propose.py` | Asks the model for a new version of one function |
+| `experiments/search_loop/sandbox.py` | Runs that version in a locked-down container |
+| `experiments/search_loop/score.py` | Scores the passages it returns, outside the sandbox |
+| `experiments/search_loop/heldout.jsonl` | About 15 new questions the loop never sees |
 
-- All 43 questions have already shaped the prompt and the guards, so none is
-  truly unseen. The held-back set should be about 15 new questions.
-- Retrieval already finds the right document 36 times out of 36 in the top 5.
-  The loop needs a stricter score, such as the right section in first place, or
-  it has nothing to improve.
+- [ ] Write the held-back questions first. All 43 existing questions have already
+  shaped the prompt and the guards, so none of them is truly unseen
+- [ ] Sandbox: a Docker container with no network, no environment variables, a
+  read-only file system, a normal user, and limits on time and memory. The
+  embedding model is built into the image
+- [ ] The sandbox gets the passages and questions, never the expected answers.
+  Scoring happens outside, so generated code cannot fake its own score
+- [ ] A fixed number of rounds and a spending limit, approved before the run
+- [ ] Score the starting version and the winner once on the held-back questions,
+  and report both scores
 
-**Tests.** The loop never reads a held-back question. **Done when** both scores
-are in the eval report, even if nothing improved. **Left out.** A new embedding
-model.
+**Tests.**
+
+- code in the sandbox cannot open a network connection, read an environment
+  variable or write outside its temporary folder
+- code that never ends is stopped
+- a version that loses a right source is rejected, however little text it sends
+- the loop fails if a held-back question reaches the prompt or the sandbox
+
+**Done when** the eval report has both scores and the amount of text sent, before
+and after, even if nothing improved. A winning version is read by the owner
+before any of it goes into `rag/`.
+
+**Left out.** Changing the answer prompt or the embedding model.
 
 ### E2. Reviewer agent
 
@@ -374,22 +475,33 @@ model.
 | `no_ticket` results are logged too | A missed fault report can be found later | Log only refusals |
 | New `no_ticket` audit event | The planned events had no name for it | Reuse `denied`, which would be wrong |
 | Structured output, not tool calling | The model needs a form, not tools | Tool calling |
+| Malay questions copy existing English ones | The comparison then measures language and nothing else | New topics, where a harder question could look like a language problem |
+| Search is measured with extracts first | It is free, and shows search without the model's writing on top | Paid answers from the start |
+| Generated code is scored outside its sandbox | It cannot see the answers or fake a score | Scoring inside, which is simpler |
 | First new-model run at default reasoning effort | Same method as runs 8 and 9 | Set the effort first, which changes two things at once |
 
 ## Open questions
 
-Question 1 is settled. The rest can wait for their slice.
+Questions 1 and 2 matter now. The rest can wait for their slice.
 
-1. **Add the "left open" metric in slice A?** Yes, agreed on 22 Dec 2026.
-2. **Can a draft be made again after a rejection?** Recommended: not in slice B.
-3. **May resident names go to the model?** The rules cover IC and phone numbers
+1. **When to add the code guard for undated conflicts?** The model still says the
+   AGM minutes are newer than by-laws with no date, 0 of 3 right. Recommended:
+   as a small step before slice A2. It works on the cited documents, not on the
+   language of the question, and costs one paid run of about USD 0.004.
+2. **Which language should a Malay question be answered in?** The prompt does not
+   say, so the model decides. Recommended: Malay, with rules quoted in English
+   as written, and a fixed Malay refusal sentence next to the English one.
+3. **Can a draft be made again after a rejection?** Recommended: not in slice B.
+4. **May resident names go to the model?** The rules cover IC and phone numbers
    only, and many messages are signed. Recommended: allow it for synthetic data
    and list it as a limit.
-4. **PyYAML for `scenarios.yaml`?** It would be a new direct dependency, plus
+5. **PyYAML for `scenarios.yaml`?** It would be a new direct dependency, plus
    its type stubs. JSONL, as used for the questions, needs nothing new.
    Recommended: JSONL.
-5. **When to do extraction quality for the scanned by-laws?** Recommended: a
+6. **When to do extraction quality for the scanned by-laws?** Recommended: a
    small step after slice C, since the agent does not depend on it.
+
+Settled: the "left open" metric was agreed and built in slice A.
 
 ## Dependencies checked
 

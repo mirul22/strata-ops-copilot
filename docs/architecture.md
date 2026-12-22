@@ -31,7 +31,15 @@ flowchart LR
     ask -->|redacted prompt| llm[OpenAI or mock]
 ```
 
-## Planned next: approval agent (slice B)
+## Planned next: Malay questions (slice A2)
+
+The embedding model is English-only and the rule documents are in English.
+Slice A2 first measures how well Malay questions find the right passage. Only if
+search is worse will it compare a multilingual embedding model, translating the
+question first, and HyDE (searching with an answer drafted by the model). None of
+these is chosen yet.
+
+## Planned after that: approval agent (slice B)
 
 One Python process on the command line, using the same Postgres. It reads one
 cleaned resident message and drafts a maintenance ticket. The manager approves

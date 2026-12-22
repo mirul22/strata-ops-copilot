@@ -92,6 +92,8 @@ UI are planned.
   | `assign_contractor` | Draft | Manager only |
   | `schedule_booking` | Draft | Resident: own booking. Manager: any |
 
+- Malay and mixed-language questions, scored apart from the English set. Planned
+  as slice A2. Search changes only if it turns out to be worse in Malay.
 - Approval queue and audit log.
 - Two roles, resident and manager, checked on the server.
 - Redaction of IC numbers and phone numbers before any LLM call and in logs.
@@ -112,7 +114,7 @@ UI are planned.
 - OCR quality work beyond recording how the scanned PDF behaves. A better
   OCR pipeline is a follow-up.
 - Production hosting, SSO, and backup for a real office.
-- Malay questions as a scored eval slice. This is a stretch item.
+- Rule documents in Malay, and answers in other languages.
 
 ## 5. 30-day pilot plan
 
@@ -127,7 +129,7 @@ The weeks show the shape of the pilot. The build order has changed since, and
 [plan.md](plan.md) is the one to follow:
 
 - **Weeks 1 and 2:** built, except the API, login, mock property API and
-  extraction quality per document.
+  extraction quality per document. Malay questions come next (slice A2).
 - **Week 3:** the approval gate and audit log now come first, as a command-line
   agent (slice B), then its evals (slice C). The MCP server and traces move to
   slice D.

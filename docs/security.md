@@ -21,6 +21,8 @@ The order of work is in [plan.md](plan.md).
 | Role looked up from seeded data, with no real login | Planned, slice B | `agent/` |
 | Step, time and token limits per run | Planned, slice B | `agent/` |
 | Agent scenarios | Planned, slice C | `eval/` |
+| Questions redacted before a translation or HyDE call, if either is used | Planned, slice A2 | `rag/` |
+| Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
 | Signed tokens | Planned, slice D | `services/api/` |
 | Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |
 | Unit-level access checks | Planned, slice D | `services/mcp-server/` |
@@ -246,6 +248,14 @@ seeded user.
    approval endpoint requires a manager token from the UI.
 
 Each scenario records pass or fail with a reason.
+
+## Generated code
+
+Planned for slice E, which runs code written by a model to look for better
+search. That code is untrusted. It runs in a container with no network, no
+environment variables, a read-only file system and limits on time and memory. It
+never sees the expected answers, the held-back questions or `.env`. The owner
+reads a winning version before any of it is used.
 
 ## Secrets
 
