@@ -32,7 +32,7 @@ key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 APPROVED_TICKETS = """
 SELECT ticket_id::text, 'agent' AS source, category, priority, status, summary,
     (opened_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date AS opened_on,
-    NULL::date AS closed_on
+    (closed_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date AS closed_on
 FROM tickets WHERE building = %s AND unit_id = %s
 """
 

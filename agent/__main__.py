@@ -6,14 +6,14 @@ import psycopg
 from dotenv import load_dotenv
 
 from agent import audit, store
-from agent.actions import NotAllowed, decide, reject
+from agent.actions import NotAllowed, TicketChanged, decide, reject
 from agent.draft import InvalidDraft, NotFromResident
 from agent.graph import MessageChanged, checkpoints
 from agent.messages import UnknownMessage
 from agent.mock import drafter_from_env
-from agent.models import Action
+from agent.models import Action, Payload, TicketPayload
 from agent.runs import Setup, finish, source_text, start_run
-from agent.tools import WrongStatus, find_ticket
+from agent.tools import WrongStatus, ticket_number
 from ingest.__main__ import OUT_DIR
 from rag.store import connect
 
@@ -23,6 +23,7 @@ EXPECTED = (
     MessageChanged,
     NotAllowed,
     NotFromResident,
+    TicketChanged,
     WrongStatus,
 )
 
@@ -56,11 +57,23 @@ def show(conn: psycopg.Connection, action_id: str) -> None:
     draft = action.payload
     status: str = action.status
     if status == "applied":
-        status = f"ticket {find_ticket(conn, action_id)}"
+        status = f"ticket {ticket_number(conn, action)}"
     print(
-        f"{action_id}  {status}  {draft.priority}  {draft.category}  "
-        f"{draft.building} {draft.unit_id}  {draft.summary}"
+        f"{action_id}  {status}  {what(draft)}  {draft.building} {draft.unit_id}"
+        + (f"  {draft.summary}" if isinstance(draft, TicketPayload) else "")
     )
+
+
+def what(draft: Payload) -> str:
+    if isinstance(draft, TicketPayload):
+        return f"{draft.priority}  {draft.category}"
+    before, after = draft.before.model_dump(), draft.after.model_dump()
+    changes = [
+        f"{field} {before[field]} to {after[field]}"
+        for field in before
+        if before[field] != after[field]
+    ]
+    return f"change ticket {draft.ticket_id}: {', '.join(changes)}"
 
 
 def origin(action: Action, messages: Path) -> str:
@@ -136,7 +149,7 @@ def main(argv: list[str] | None = None, out_dir: Path = OUT_DIR) -> None:
             raise SystemExit(str(error)) from None
         except (store.UnknownAction, UnknownMessage) as error:
             raise SystemExit(f"There is no {error}") from None
-        except psycopg.errors.UndefinedTable:
+        except (psycopg.errors.UndefinedTable, psycopg.errors.UndefinedColumn):
             raise SystemExit("Run python -m agent setup first.") from None
 
 

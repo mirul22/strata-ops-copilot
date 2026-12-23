@@ -538,7 +538,7 @@ dependencies, so each starts with a question.
 |---|---|---|---|---|
 | [x] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
 | [x] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/`, details below | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
-| [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/`, details below | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
+| [x] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/`, details below | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
 | [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
 | [ ] D5. Traces | OpenTelemetry to Jaeger, and an `llm_calls` table | `services/` | One request can be followed end to end, with no IC or phone number in it | Alerts |
 | [ ] D6. Demo UI | Ask, Approvals and Ops screens. The manager can edit a draft, and the edit is logged | `web/` | The approval flow works in a browser, with the resident's own message beside each draft | Resident screens |
@@ -735,7 +735,7 @@ Known limits:
 
 **Settings.** The owner adds `PMS_API_KEY` to `.env` for D2b. D2a needs nothing.
 
-### D3. MCP server, first two tools (D3a and D3b done, D3c next)
+### D3. MCP server, first two tools (done)
 
 **Goal.** An AI client can use the office's tools through one standard server, and that
 server decides for itself what each person may see.
@@ -834,13 +834,37 @@ Choices made while building:
 Known limit: the MCP server and the property API must both be running to open a ticket this
 way. Drafts from messages do not need them.
 
-**D3c. `create_or_triage_ticket`, changing a ticket**
+**D3c. `create_or_triage_ticket`, changing a ticket (done)**
 
-- [ ] Triage changes the category, priority or status of a ticket made through the agent.
+| File | What it holds |
+|---|---|
+| `services/mcp-server/src/ticket.ts` | The second action of the tool, `triage` |
+| `services/api/requests.py` | `POST /tickets/{ticket_id}/change` |
+| `agent/tools.py`, `agent/actions.py` | Compare the ticket with the draft, and change it in the same step as the approval |
+| `agent/tests/test_changes.py`, `services/tests/test_change_ticket.py` | The rules, and the three servers together |
+
+- [x] Triage changes the category, priority or status of a ticket made through the agent.
   For a manager only, and it also waits for approval
-- [ ] The draft keeps the old values. If the ticket changed in the meantime, approving is
+- [x] The draft keeps the old values. If the ticket changed in the meantime, approving is
   refused
-- [ ] The 300 old tickets cannot be changed, because their file is read-only
+- [x] The 300 old tickets cannot be changed, because their file is read-only
+
+Result, 24 Dec 2026: all five checks below pass, so D3 is done. 709 tests in Python and 78
+in TypeScript pass, with the mock model. Removing each of eight checks made at least one
+test fail. On the real servers a manager asked for two changes to one ticket. The first was
+approved and applied. Approving the second was refused, because the ticket had changed. A
+resident who asked for a change was refused.
+
+Choices made while building:
+
+- Approving and changing the ticket are one database step. A new ticket still takes two,
+  because a run can stop between them and continue. A change has no run to continue
+- A change that comes too late keeps waiting, and the audit log says why. The manager
+  rejects it and asks again, so nobody's change is lost without a word
+- Tickets now have a closing time. Reopening a ticket clears it. `python -m agent setup`
+  adds the column to an older table
+
+Known limit: a person cannot change the summary of a ticket or the unit it belongs to.
 
 **Done when**
 

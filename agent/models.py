@@ -6,8 +6,10 @@ from ingest.models import TicketCategory
 from rag.redact import redact
 
 CREATE_TICKET = "create_ticket"
+CHANGE_TICKET = "change_ticket"
 Priority = Literal["high", "medium", "low"]
 Status = Literal["pending", "approved", "applied", "rejected"]
+TicketStatus = Literal["open", "in_progress", "closed"]
 MAX_SUMMARY = 300
 
 
@@ -69,8 +71,42 @@ class TicketPayload(BaseModel):
     requested_by: str | None = None
 
 
+class TicketState(BaseModel):
+    """The parts of a ticket that can change after it is made."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    category: TicketCategory
+    priority: Priority
+    status: TicketStatus
+
+
+class ChangePayload(BaseModel):
+    """What the manager approves to change a ticket. The old values are kept, so that a
+    ticket that changed in the meantime is noticed."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    ticket_id: int
+    building: str
+    unit_id: str
+    before: TicketState
+    after: TicketState
+    requested_by: str
+    # Never set. They are here so that both kinds of draft can be read the same way.
+    message_id: None = None
+    resident_id: None = None
+
+
+Payload = TicketPayload | ChangePayload
+
+
+def tool_of(payload: Payload) -> str:
+    return CHANGE_TICKET if isinstance(payload, ChangePayload) else CREATE_TICKET
+
+
 class Action(BaseModel):
     action_id: str
-    payload: TicketPayload
+    payload: Payload
     status: Status
     decided_by: str | None

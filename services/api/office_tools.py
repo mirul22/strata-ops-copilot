@@ -10,7 +10,8 @@ from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, ConfigDict, Field
 
-from agent.models import Priority, Summary
+from agent.models import ChangePayload, Priority, Summary, TicketStatus
+from agent.tools import NoSuchTicket
 from ingest.models import TicketCategory
 from services.api.tokens import User, make_mcp_token
 from services.api.units import units_for
@@ -28,11 +29,20 @@ class NoSuchUnit(Exception):
     pass
 
 
+class NothingToChange(Exception):
+    pass
+
+
 class ToolsUnavailable(Exception):
     pass
 
 
-REFUSALS = {"not_your_unit": NotYourUnit, "no_such_unit": NoSuchUnit}
+REFUSALS = {
+    "not_your_unit": NotYourUnit,
+    "no_such_unit": NoSuchUnit,
+    "no_such_ticket": NoSuchTicket,
+    "no_change": NothingToChange,
+}
 
 
 class TicketRequest(BaseModel):
@@ -46,6 +56,14 @@ class TicketRequest(BaseModel):
     summary: Summary
 
 
+class ChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: TicketCategory | None = None
+    priority: Priority | None = None
+    status: TicketStatus | None = None
+
+
 class OfficeTools(NamedTuple):
     url: str
     secret: str
@@ -53,8 +71,28 @@ class OfficeTools(NamedTuple):
 
     def draft_ticket(self, user: User, request: TicketRequest) -> None:
         """Returns only if the server allows this ticket for this user."""
+        asked = {"action": "create"} | request.model_dump()
+        self.draft(user, asked, expected=asked)
+
+    def draft_change(
+        self, user: User, change: ChangePayload, request: ChangeRequest
+    ) -> None:
+        """Returns only if the server allows this change for this user, and sees the
+        same old values as the API."""
+        place = {
+            "action": "triage",
+            "building": change.building,
+            "unit_id": change.unit_id,
+            "ticket_id": str(change.ticket_id),
+        }
+        states = change.model_dump(include={"before", "after"})
+        asked = place | request.model_dump(exclude_none=True)
+        self.draft(user, asked, expected=place | states)
+
+    def draft(
+        self, user: User, asked: dict[str, Any], expected: dict[str, Any]
+    ) -> None:
         token = make_mcp_token(user, units_for(user, self.residents), self.secret)
-        asked = request.model_dump()
         try:
             call = call_tool(self.url, token, "create_or_triage_ticket", asked)
             draft, refused = asyncio.run(call)
@@ -65,9 +103,9 @@ class OfficeTools(NamedTuple):
             why = str(draft.get("error"))
             logger.warning("tool refused: %s", why)
             raise REFUSALS.get(why, ToolsUnavailable)
-        if draft != asked:
+        if draft != expected:
             # The manager must see what the user asked for, and nothing else.
-            logger.error("the tool changed the draft")
+            logger.error("the draft is not what was asked")
             raise ToolsUnavailable
 
 

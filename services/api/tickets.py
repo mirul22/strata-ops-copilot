@@ -9,10 +9,10 @@ from agent import audit
 from agent.actions import decide, reject
 from agent.inbox import OpenMessage, mark_handled, open_messages
 from agent.messages import UnknownMessage, read_message
-from agent.models import Status, TicketPayload
+from agent.models import Payload, Status
 from agent.runs import Setup, finish, source_text, start_run
 from agent.store import get_action, open_actions
-from agent.tools import find_ticket
+from agent.tools import ticket_number
 from services.api.auth import CurrentUser, Database, manager
 from services.api.errors import model_errors
 from services.api.tokens import User
@@ -27,13 +27,13 @@ class Drafted(BaseModel):
     reason: str
     action_id: str | None = None
     status: Status | None = None
-    draft: TicketPayload | None = None
+    draft: Payload | None = None
 
 
 class Waiting(BaseModel):
     action_id: str
     status: Status
-    draft: TicketPayload
+    draft: Payload
     # The resident's own words, or null if they changed after the draft or if a person
     # asked for the ticket without a message.
     message: str | None
@@ -163,6 +163,6 @@ def reject_action(
 
 
 def result(conn: psycopg.Connection, agent: Setup, action_id: str) -> Decided:
-    status = finish(conn, agent, action_id).status
-    ticket_id = find_ticket(conn, action_id) if status == "applied" else None
-    return Decided(action_id=action_id, status=status, ticket_id=ticket_id)
+    action = finish(conn, agent, action_id)
+    ticket_id = ticket_number(conn, action) if action.status == "applied" else None
+    return Decided(action_id=action_id, status=action.status, ticket_id=ticket_id)

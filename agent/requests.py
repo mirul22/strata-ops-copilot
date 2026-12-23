@@ -1,4 +1,4 @@
-"""Tickets that a person asks for directly, such as after a phone call. They wait for
+"""Tickets and changes that a person asks for directly, not in a message. They wait for
 the manager like a draft from a message, but no model and no saved run is involved."""
 
 import secrets
@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from agent import audit
 from agent.draft import CLAIM_REASON, CLAIMS
-from agent.models import CREATE_TICKET, TicketPayload
+from agent.models import CREATE_TICKET, ChangePayload, Payload, TicketPayload
 from agent.store import get_action
 
 # Any fixed number works, as long as nothing else in this database uses it.
@@ -22,13 +22,23 @@ class ClaimsDecision(Exception):
 def save_request(
     conn: psycopg.Connection, payload: TicketPayload, user_id: str, role: str
 ) -> str:
-    """Sending the same request twice gives one draft, as long as the first one is
-    still waiting. Later it is a new request, because a fault can come back."""
     if CLAIMS.search(payload.summary):
         log_denied(conn, payload.unit_id, user_id, role, CLAIM_REASON)
         raise ClaimsDecision
     asked = payload.model_copy(update={"requested_by": user_id})
-    content = Jsonb(asked.model_dump())
+    return save_once(conn, asked, user_id, role)
+
+
+def save_change(conn: psycopg.Connection, change: ChangePayload, role: str) -> str:
+    return save_once(conn, change, change.requested_by, role)
+
+
+def save_once(
+    conn: psycopg.Connection, payload: Payload, user_id: str, role: str
+) -> str:
+    """Sending the same request twice gives one draft, as long as the first one is
+    still waiting. Later it is a new request, because a fault can come back."""
+    content = Jsonb(payload.model_dump())
     with conn.transaction():
         # Two at the same moment would otherwise both find nothing.
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (REQUEST_LOCK,))
@@ -49,7 +59,12 @@ def save_request(
 
 
 def log_denied(
-    conn: psycopg.Connection, unit_id: str, user_id: str, role: str, reason: str
+    conn: psycopg.Connection,
+    unit_id: str | None,
+    user_id: str,
+    role: str,
+    reason: str,
+    tool: str = CREATE_TICKET,
 ) -> None:
     audit.append(
         conn,
@@ -59,7 +74,7 @@ def log_denied(
             actor_role=role,
             unit_id=unit_id,
             requested_by=user_id,
-            tool=CREATE_TICKET,
+            tool=tool,
             reason=reason,
         ),
     )

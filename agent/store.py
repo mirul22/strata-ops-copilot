@@ -35,10 +35,12 @@ CREATE TABLE IF NOT EXISTS tickets (
     priority text NOT NULL,
     summary text NOT NULL,
     status text NOT NULL DEFAULT 'open',
-    opened_at timestamptz NOT NULL DEFAULT now()
+    opened_at timestamptz NOT NULL DEFAULT now(),
+    closed_at timestamptz
 );
--- For a table made before tickets could come without a resident.
+-- For a table made before tickets could come without a resident, or be closed.
 ALTER TABLE tickets ALTER COLUMN resident_id DROP NOT NULL;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS closed_at timestamptz;
 CREATE TABLE IF NOT EXISTS handled_messages (
     action_id text PRIMARY KEY,
     message_id text NOT NULL,
@@ -102,8 +104,8 @@ def open_actions(conn: psycopg.Connection) -> list[Action]:
     query = """
         SELECT action_id, payload, status, decided_by
         FROM pending_actions WHERE status IN ('pending', 'approved')
-        ORDER BY array_position(ARRAY['high', 'medium', 'low'], payload->>'priority'),
-            created_at
+        ORDER BY array_position(ARRAY['high', 'medium', 'low'],
+            coalesce(payload->>'priority', payload->'after'->>'priority')), created_at
     """
     with conn.cursor(row_factory=dict_row) as cur:
         return [Action.model_validate(row) for row in cur.execute(query)]

@@ -16,7 +16,7 @@ The order of work is in [plan.md](plan.md).
 | Answers that repeat the system prompt are blocked | Built | `rag/llm_answer.py` |
 | Injection questions in the eval set | Built | `eval/questions.jsonl` |
 | Secret scan before commit | Built | `.pre-commit-config.yaml` |
-| Approval gate, for tickets only | Built | `agent/` |
+| Approval gate, for tickets and changes to them | Built | `agent/` |
 | Audit log with a hash chain | Built | `agent/audit.py` |
 | Role looked up from seeded data, with no real login | Built | `agent/store.py` |
 | At most 2 model calls, 30 seconds and 2,000 output tokens each | Built | `agent/draft.py`, `rag/llm.py` |
@@ -182,6 +182,9 @@ Rules:
   happen in one database transaction.
 - Building, unit and resident come from the message record, never from the
   model.
+- A change to a ticket keeps the old values. Approving it changes the ticket in the same
+  transaction, and only if the ticket still has those values. If not, the action stays
+  `pending` and the audit log gets an `apply_failed` row.
 - If applying fails, the action stays `approved`, is not marked `applied`,
   and the failure is logged.
 

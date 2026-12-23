@@ -25,7 +25,7 @@ export function officeUnavailable(): CallToolResult {
 }
 
 /** The text is for people and models. The code is for the program that called. */
-function failure(error: string, text: string): CallToolResult {
+export function failure(error: string, text: string): CallToolResult {
   return {
     content: [{ type: "text", text }],
     structuredContent: { error },

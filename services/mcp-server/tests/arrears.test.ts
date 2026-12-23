@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { describe, unitArrears } from "../src/arrears.ts";
-import { Arrears, type Office, type Unit } from "../src/office.ts";
+import { Arrears, type Unit } from "../src/office.ts";
 import type { Caller } from "../src/token.ts";
-import { arrears } from "./support.ts";
+import { arrears, records } from "./support.ts";
 
 const MINE: Unit = { building: "CEM", unit_id: "B-03-04" };
 const manager: Caller = { sub: "MGR01", role: "manager", units: [] };
@@ -16,13 +16,15 @@ const resident: Caller = {
 
 function office() {
   const asked: Unit[] = [];
-  const ask: Office = (unit) => {
-    asked.push(unit);
-    return Promise.resolve({
-      kind: "found",
-      arrears: Arrears.parse(arrears({ ...unit })),
-    });
-  };
+  const ask = records({
+    arrears: (unit) => {
+      asked.push(unit);
+      return Promise.resolve({
+        kind: "found",
+        value: Arrears.parse(arrears({ ...unit })),
+      });
+    },
+  });
   return { ask, asked };
 }
 
@@ -54,7 +56,9 @@ test("a resident without units can read nothing", async () => {
 });
 
 test("a manager is told when a unit does not exist", async () => {
-  const none: Office = () => Promise.resolve({ kind: "no_such_unit" });
+  const none = records({
+    arrears: () => Promise.resolve({ kind: "no_such_unit" }),
+  });
   const result = await unitArrears(manager, MINE, none);
   assert.deepEqual(result.content, [
     { type: "text", text: "There is no such unit." },

@@ -37,17 +37,49 @@ export const Arrears = z.strictObject({
 });
 export type Arrears = z.infer<typeof Arrears>;
 
-export type OfficeReply =
-  | { kind: "found"; arrears: Arrears }
+export const Category = z.enum([
+  "lift",
+  "plumbing",
+  "electrical",
+  "cleaning",
+  "pest",
+  "landscaping",
+  "noise",
+  "parking",
+]);
+export const Priority = z.enum(["high", "medium", "low"]);
+export const Status = z.enum(["open", "in_progress", "closed"]);
+
+const Ticket = z.strictObject({
+  ticket_id: z.string(),
+  source: z.enum(["office", "agent"]),
+  category: Category,
+  priority: Priority,
+  status: Status,
+  summary: z.string(),
+  opened_on: z.iso.date(),
+  closed_on: z.iso.date().nullable(),
+});
+export type Ticket = z.infer<typeof Ticket>;
+
+export type Reply<T> =
+  | { kind: "found"; value: T }
   | { kind: "no_such_unit" }
   | { kind: "unavailable"; why: string };
 
-export type Office = (unit: Unit) => Promise<OfficeReply>;
+export interface Office {
+  arrears: (unit: Unit) => Promise<Reply<Arrears>>;
+  tickets: (unit: Unit) => Promise<Reply<Ticket[]>>;
+}
 
 export function propertyApi(url: string, key: string): Office {
-  return async ({ building, unit_id }) => {
+  async function read<T>(
+    { building, unit_id }: Unit,
+    what: string,
+    shape: z.ZodType<T>,
+  ): Promise<Reply<T>> {
     try {
-      const reply = await fetch(`${url}/units/${building}/${unit_id}/arrears`, {
+      const reply = await fetch(`${url}/units/${building}/${unit_id}/${what}`, {
         headers: { "X-API-Key": key },
         // Following a redirect would send the key to another address.
         redirect: "error",
@@ -55,17 +87,24 @@ export function propertyApi(url: string, key: string): Office {
       });
       if (reply.status === 404) return { kind: "no_such_unit" };
       if (!reply.ok) return unavailable(`status ${String(reply.status)}`);
-      const arrears = Arrears.parse(await reply.json());
-      if (arrears.building !== building || arrears.unit_id !== unit_id) {
-        return unavailable("another unit in the reply");
-      }
-      return { kind: "found", arrears };
+      return { kind: "found", value: shape.parse(await reply.json()) };
     } catch (error) {
       return unavailable(error instanceof Error ? error.name : "unknown");
     }
+  }
+  return {
+    async arrears(unit) {
+      const reply = await read(unit, "arrears", Arrears);
+      const other =
+        reply.kind === "found" &&
+        (reply.value.building !== unit.building ||
+          reply.value.unit_id !== unit.unit_id);
+      return other ? unavailable("another unit in the reply") : reply;
+    },
+    tickets: (unit) => read(unit, "tickets", z.array(Ticket)),
   };
 }
 
-function unavailable(why: string): OfficeReply {
+function unavailable(why: string): { kind: "unavailable"; why: string } {
   return { kind: "unavailable", why };
 }

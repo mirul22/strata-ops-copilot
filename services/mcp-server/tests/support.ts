@@ -4,6 +4,8 @@ import type { AddressInfo } from "node:net";
 
 import { SignJWT } from "jose";
 
+import type { Office } from "../src/office.ts";
+
 // New for each test run, so no key is ever written in the code.
 export const newSecret = () => randomBytes(36).toString("base64url");
 export const SECRET = newSecret();
@@ -50,6 +52,20 @@ export function arrears(
   };
 }
 
+export function ticket(change: Record<string, unknown> = {}) {
+  return {
+    ticket_id: "2",
+    source: "agent",
+    category: "lift",
+    priority: "medium",
+    status: "open",
+    summary: "The lift is stuck.",
+    opened_on: "2026-12-22",
+    closed_on: null,
+    ...change,
+  };
+}
+
 export async function listen(server: Server): Promise<string> {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = server.address() as AddressInfo;
@@ -74,4 +90,10 @@ export function json(body: unknown, status = 200): RequestListener {
     response.writeHead(status, { "Content-Type": "application/json" });
     response.end(JSON.stringify(body));
   };
+}
+
+/** Office records for a test that needs no server. Anything not given fails. */
+export function records(known: Partial<Office>): Office {
+  const missing = () => Promise.reject(new Error("not expected to be asked"));
+  return { arrears: missing, tickets: missing, ...known };
 }

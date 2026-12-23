@@ -87,7 +87,8 @@ def test_malay_words_and_symbols_arrive_unchanged(post: Post) -> None:
 def test_calling_the_tool_directly_saves_nothing(
     conn: psycopg.Connection, mcp_url: str
 ) -> None:
+    asked = {"action": "create"} | ASKED
     token = make_mcp_token(MANAGER, [], SECRET)
-    call = call_tool(mcp_url, token, "create_or_triage_ticket", ASKED)
-    assert asyncio.run(call) == (ASKED, False)
+    call = call_tool(mcp_url, token, "create_or_triage_ticket", asked)
+    assert asyncio.run(call) == (asked, False)
     assert (count(conn, "pending_actions"), count(conn, "tickets")) == (0, 0)

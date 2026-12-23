@@ -7,12 +7,16 @@ from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from agent import audit
-from agent.models import Action, TicketPayload
+from agent.models import Action, ChangePayload, TicketPayload
 from agent.store import get_action, role_of
-from agent.tools import WrongStatus, create_ticket
+from agent.tools import WrongStatus, change_ticket, create_ticket
 
 
 class NotAllowed(Exception):
+    pass
+
+
+class TicketChanged(Exception):
     pass
 
 
@@ -72,6 +76,7 @@ def decide(
     if conn.info.transaction_status != TransactionStatus.IDLE:
         # Inside another transaction nothing here would be saved until that ends.
         raise RuntimeError("a decision needs its own transaction")
+    recorded = True
     with conn.transaction():
         action = get_action(conn, action_id, lock=True)
         role = role_of(conn, user_id)
@@ -80,17 +85,42 @@ def decide(
                 conn, action, "denied", user_id, role or "unknown", "role_not_allowed"
             )
         elif action.status == "pending":
-            conn.execute(
-                "UPDATE pending_actions"
-                " SET status = %s, decided_by = %s, decided_at = now()"
-                " WHERE action_id = %s",
-                (decision, user_id, action_id),
-            )
-            audit.log(conn, action, decision, user_id, role, reason)
+            recorded = record(conn, action, user_id, decision, reason)
     # Raised only here, because raising inside would undo the audit row.
     if role != "manager":
         raise NotAllowed("only a manager can approve or reject")
+    if not recorded:
+        raise TicketChanged(
+            "The ticket changed after this draft. Reject it and ask again."
+        )
     done = ("rejected",) if decision == "rejected" else ("approved", "applied")
     if action.status not in ("pending", *done):
         raise WrongStatus(f"the action is already {action.status}")
     return action
+
+
+def record(
+    conn: psycopg.Connection,
+    action: Action,
+    user_id: str,
+    decision: Literal["approved", "rejected"],
+    reason: str,
+) -> bool:
+    """A change to a ticket is made in the same step as its approval, so nothing can
+    come between them. False if the ticket changed first. The draft then still waits,
+    and the manager can reject it."""
+    change = None
+    if decision == "approved" and isinstance(action.payload, ChangePayload):
+        change = action.payload
+    if change and not change_ticket(conn, change):
+        audit.log(conn, action, "apply_failed", user_id, "manager", "ticket_changed")
+        return False
+    conn.execute(
+        "UPDATE pending_actions"
+        " SET status = %s, decided_by = %s, decided_at = now() WHERE action_id = %s",
+        ("applied" if change else decision, user_id, action.action_id),
+    )
+    audit.log(conn, action, decision, user_id, "manager", reason)
+    if change:
+        audit.log(conn, action, "applied", user_id, "manager")
+    return True

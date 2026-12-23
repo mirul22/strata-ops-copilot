@@ -34,13 +34,13 @@ export async function unitArrears(
     log("arrears", { user: caller.sub, result: "denied" });
     return unitRefused(caller);
   }
-  const reply = await office(unit);
+  const reply = await office.arrears(unit);
   switch (reply.kind) {
     case "found":
       log("arrears", { user: caller.sub, result: "found" });
       return {
-        content: [{ type: "text", text: describe(reply.arrears) }],
-        structuredContent: reply.arrears,
+        content: [{ type: "text", text: describe(reply.value) }],
+        structuredContent: reply.value,
       };
     case "no_such_unit":
       log("arrears", { user: caller.sub, result: "no_such_unit" });

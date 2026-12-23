@@ -11,7 +11,7 @@ work is in [plan.md](plan.md).
 Python commands and one Postgres container. Three small
 services run on the same computer: the API, the property API and the MCP server. The MCP server
 asks the property API. The API
-asks the MCP server when a person opens a ticket without a message. There is no login page or UI yet.
+asks the MCP server when a person opens or changes a ticket without a message. There is no login page or UI yet.
 
 | Part | Command | What it does |
 |---|---|---|
@@ -99,7 +99,7 @@ synthetic office files are a batch input to ingest, not a container.
 |---|---|---|
 | `web` | TypeScript, Next.js | Demo UI with three screens: Ask (a question and a cited answer), Approvals (pending actions for the manager to approve or reject), Ops (latency, cost and pending-action counts). Calls only `api`. |
 | `api` | Python 3.12, FastAPI | The only entry point for the UI and the CLI. Checks the JWT and role, redacts PII, runs retrieval and the agent loop (an MCP client), applies the guardrails (step cap, cost budget, tool allowlist per role), runs the approval gate, and writes the audit log and `llm_calls`. Also hosts ingest and eval as CLI commands. |
-| `mcp` | TypeScript | MCP server with the five tools: `get_unit_arrears`, `create_or_triage_ticket`, `draft_notice`, `assign_contractor`, `schedule_booking`. Every input and output has a zod schema. Checks the caller's role again before running a tool. `get_unit_arrears` works today, and `create_or_triage_ticket` for new tickets. |
+| `mcp` | TypeScript | MCP server with the five tools: `get_unit_arrears`, `create_or_triage_ticket`, `draft_notice`, `assign_contractor`, `schedule_booking`. Every input and output has a zod schema. Checks the caller's role again before running a tool. The first two work today. |
 | `pms` | Python 3.12, FastAPI | Mock property-management API. Arrears and tickets work today, from the files `ingest` writes. Bookings and contractors come with their tools. Stands in for the office's Excel and spreadsheets. |
 | `db` | Postgres with pgvector | One database: document chunks and their embeddings, structured data loaded by ingest, pending actions, the audit log, and `llm_calls`. |
 | `jaeger` | Jaeger | Receives OpenTelemetry traces from `api` and `mcp` and shows the latency of each step in a request. |
@@ -215,6 +215,10 @@ Opening a ticket goes through two checks. `POST /tickets` in the API asks the MC
 with a new token for the user who is calling. The server checks the unit and gives back a
 draft. The API compares it with what was asked, saves it as a pending action, and writes the
 audit log. The manager then approves it like any other draft.
+
+Changing a ticket works the same way, for a manager only. The draft holds the old and the new
+category, priority and status. On approval the ticket is locked and compared with the old
+values. If it is no longer the same, nothing changes and the draft keeps waiting.
 
 ## Open points
 

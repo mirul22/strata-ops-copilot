@@ -10,15 +10,20 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from agent.actions import NotAllowed
+from agent.actions import NotAllowed, TicketChanged
 from agent.draft import InvalidDraft, NotFromResident
 from agent.graph import MessageChanged
 from agent.inbox import HasDraft
 from agent.messages import UnknownMessage
 from agent.requests import ClaimsDecision
 from agent.store import UnknownAction
-from agent.tools import WrongStatus
-from services.api.office_tools import NoSuchUnit, NotYourUnit, ToolsUnavailable
+from agent.tools import NoSuchTicket, WrongStatus
+from services.api.office_tools import (
+    NoSuchUnit,
+    NothingToChange,
+    NotYourUnit,
+    ToolsUnavailable,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,12 @@ REPLIES: dict[type[Exception], tuple[int, str]] = {
     ClaimsDecision: (422, "A ticket cannot say that something is waived or approved"),
     NotYourUnit: (403, "This is not one of your units"),
     NoSuchUnit: (404, "There is no such unit"),
+    NoSuchTicket: (404, "There is no such ticket"),
+    NothingToChange: (422, "The ticket is already like that"),
+    TicketChanged: (
+        409,
+        "The ticket changed after this draft. Reject it and ask again",
+    ),
     ToolsUnavailable: (503, "The office tools cannot be reached"),
     WrongStatus: (409, "The action was already decided the other way"),
     InvalidDraft: (502, "The model gave no valid draft"),
@@ -40,6 +51,8 @@ REPLIES: dict[type[Exception], tuple[int, str]] = {
         "The office files are missing. Run python -m ingest first",
     ),
     psycopg.errors.UndefinedTable: (503, "Run python -m agent setup first"),
+    # A table from before an update.
+    psycopg.errors.UndefinedColumn: (503, "Run python -m agent setup first"),
     psycopg.Error: (503, "The database is not ready"),
 }
 

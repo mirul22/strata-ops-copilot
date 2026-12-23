@@ -17,6 +17,7 @@ import {
   newSecret,
   SECRET,
   sign,
+  ticket,
 } from "./support.ts";
 
 const KEY = newSecret();
@@ -112,12 +113,47 @@ test("a refusal has a code that a program can read", async () => {
 test("a resident gets a ticket draft for their own unit", async () => {
   const { url } = await start(json(arrears()));
   const client = await signIn(url);
-  const draft = { ...MINE, category: "lift", priority: "high", summary: "x" };
+  const draft = {
+    action: "create",
+    ...MINE,
+    category: "lift",
+    priority: "high",
+    summary: "x",
+  };
   const result = await client.callTool({
     name: "create_or_triage_ticket",
     arguments: draft,
   });
   assert.deepEqual(result.structuredContent, draft);
+});
+
+test("fields of the other action are refused", async () => {
+  const { url, seen } = await start(json(arrears()));
+  const client = await signIn(url);
+  const result = await client.callTool({
+    name: "create_or_triage_ticket",
+    arguments: {
+      action: "create",
+      ...MINE,
+      category: "lift",
+      priority: "high",
+      summary: "x",
+      status: "closed",
+    },
+  });
+  assert.deepEqual(result.structuredContent, { error: "wrong_fields" });
+  assert.deepEqual(seen, []);
+});
+
+test("a manager gets a draft of a change over the network", async () => {
+  const { url, seen } = await start(json([ticket()]));
+  const client = await signIn(url, { role: "manager", units: [] });
+  const result = await client.callTool({
+    name: "create_or_triage_ticket",
+    arguments: { action: "triage", ...MINE, ticket_id: "2", status: "closed" },
+  });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(seen, [{ url: "/units/CEM/B-03-04/tickets", key: KEY }]);
 });
 
 test("a request without a token is refused", async () => {

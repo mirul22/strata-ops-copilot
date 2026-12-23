@@ -107,8 +107,9 @@ a forecast for a real office.
   484 of the 620 units.
 - **MCP server** (`services/mcp-server/`, TypeScript): offers the office's tools to AI
   programs over a common standard. It has two tools so far: what a unit
-  owes, and drafting a ticket. It checks a token made only for this server, so a manager can
-  ask about any unit and a resident only about their own.
+  owes, and drafting a new ticket or a change to one. It checks a token made only for this
+  server, so a manager can ask about any unit and a resident only about their own. Only a
+  manager can change a ticket, and a change also waits for approval.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
@@ -230,6 +231,14 @@ Open a ticket for a fault that did not come as a message, with all three servers
 ```
 $fault = '{"building": "CEM", "unit_id": "B-03-04", "category": "plumbing", "priority": "medium", "summary": "The kitchen tap leaks."}'
 Invoke-RestMethod http://127.0.0.1:8010/tickets -Method Post -Body $fault -ContentType "application/json" -Headers $headers
+```
+
+Change a ticket's category, priority or status. Approving it is refused if the ticket
+changed after the draft. Put the ticket's number in place of 1:
+
+```
+$change = Invoke-RestMethod http://127.0.0.1:8010/tickets/1/change -Method Post -Body '{"status": "closed"}' -ContentType "application/json" -Headers $headers
+Invoke-RestMethod "http://127.0.0.1:8010/actions/$($change.action_id)/approve" -Method Post -Headers $headers
 ```
 
 Checks:

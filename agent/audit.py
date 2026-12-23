@@ -8,7 +8,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
-from agent.models import CREATE_TICKET, Action, Redacted, TicketPayload
+from agent.models import Action, Payload, Redacted, tool_of
 
 FIRST_HASH = "0" * 64
 # Any fixed number works, as long as nothing else in this database uses it.
@@ -75,7 +75,7 @@ class AuditEvent(BaseModel):
     unit_id: str | None = None
     requested_by: str | None = None
     tool: str | None = None
-    payload: TicketPayload | None = None
+    payload: Payload | None = None
     reason: Redacted = ""
 
 
@@ -103,7 +103,7 @@ def log(
             message_id=action.payload.message_id,
             unit_id=action.payload.unit_id,
             requested_by=action.payload.requested_by or action.payload.resident_id,
-            tool=CREATE_TICKET,
+            tool=tool_of(action.payload),
             payload=action.payload,
             reason=reason,
         ),
