@@ -105,13 +105,17 @@ a forecast for a real office.
   It gives what a unit owes and the unit's tickets. The balance always comes with the
   reasons to doubt it, such as a payment that may have been entered twice. That is so for
   484 of the 620 units.
+- **MCP server** (`services/mcp-server/`, TypeScript): offers the office's tools to AI
+  programs over a common standard. It has one tool so far, what a unit owes. It checks a
+  token made only for this server, so a manager can ask about any unit and a resident only
+  about their own.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
 
 ## Not built yet
 
-A login page, an MCP server, traces and a web page. Later the agent also drafts notices
+A login page, the other tools of the MCP server, traces and a web page. Later the agent also drafts notices
 and schedules bookings, with the manager approving every change. The order of work is in
 [docs/plan.md](docs/plan.md), and the design is in
 [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md).
@@ -206,6 +210,21 @@ Invoke-RestMethod http://127.0.0.1:8020/units/CEM/B-03-04/arrears -Headers $offi
 Invoke-RestMethod http://127.0.0.1:8020/units/CEM/B-03-04/tickets -Headers $office
 ```
 
+Use the MCP server. It needs Node 22.18 or newer, and the property API running. Set
+`MCP_TOKEN_SECRET` in `.env` to another new value:
+
+```
+npm --prefix services/mcp-server ci
+npm --prefix services/mcp-server start
+```
+
+Then ask as a resident, in another PowerShell window:
+
+```
+$env:MCP_TOKEN = python -m services.api mcp-token R0495
+node services/mcp-server/scripts/call.ts get_unit_arrears building=CEM unit_id=B-03-04
+```
+
 Checks:
 
 ```
@@ -213,6 +232,7 @@ ruff format --check .
 ruff check .
 mypy conftest.py data ingest rag eval agent services
 pytest
+npm --prefix services/mcp-server run check
 ```
 
 The `agent` and `services` tests need Postgres running and `DATABASE_URL` in your

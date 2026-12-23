@@ -7,6 +7,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 ALGORITHM = "HS256"
 AUDIENCE = "strata-api"
 LIFETIME = timedelta(minutes=15)
+MCP_AUDIENCE = "strata-mcp"
+# The MCP server also refuses a token older than this.
+MCP_LIFETIME = timedelta(minutes=5)
 # HS256 needs a secret at least as long as its hash (RFC 7518).
 MIN_SECRET_BYTES = 32
 CLAIMS = ["sub", "role", "aud", "iat", "exp"]
@@ -24,13 +27,32 @@ class InvalidToken(Exception):
 
 
 def make_token(user: User, secret: str, now: datetime | None = None) -> str:
+    return sign(user, AUDIENCE, LIFETIME, secret, now)
+
+
+def make_mcp_token(
+    user: User, units: list[str], secret: str, now: datetime | None = None
+) -> str:
+    """For the MCP server only. It has no user list, so the units go in the token."""
+    return sign(user, MCP_AUDIENCE, MCP_LIFETIME, secret, now, units=units)
+
+
+def sign(
+    user: User,
+    audience: str,
+    lifetime: timedelta,
+    secret: str,
+    now: datetime | None,
+    **more: list[str],
+) -> str:
     issued = now or datetime.now(UTC)
     claims = {
         "sub": user.user_id,
         "role": user.role,
-        "aud": AUDIENCE,
+        "aud": audience,
         "iat": issued,
-        "exp": issued + LIFETIME,
+        "exp": issued + lifetime,
+        **more,
     }
     return jwt.encode(claims, secret, algorithm=ALGORITHM)
 

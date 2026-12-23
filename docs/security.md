@@ -33,8 +33,8 @@ The order of work is in [plan.md](plan.md).
 | Role compared with the users table on every API request | Built | `services/api/auth.py` |
 | Service key on every property API request, checked before anything else | Built | `services/pms/app.py` |
 | A resident can only draft from their own message | Built | `services/api/tickets.py` |
-| Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |
-| Unit-level access checks | Planned, slice D | `services/mcp-server/` |
+| Role checked again at the tool server | Built for `get_unit_arrears` | `services/mcp-server/` |
+| Unit-level access checks | Built for `get_unit_arrears` | `services/mcp-server/src/arrears.ts` |
 | Traces with no personal data | Planned, slice D | `services/` |
 
 ## Principles
@@ -64,7 +64,7 @@ outside the system.
 
 | Tool | Resident | Manager | Notes |
 |---|---|---|---|
-| `get_unit_arrears` | Own unit only | Any unit | The unit is taken from the token for residents, not from the request |
+| `get_unit_arrears` | Own unit only | Any unit | The unit in the request must be on the list in a resident's token |
 | `create_or_triage_ticket` | Open a ticket for own unit (draft) | Open a ticket, and triage (draft) | Triage means setting priority, category or status |
 | `draft_notice` | Not allowed | Draft | Manager only |
 | `assign_contractor` | Not allowed | Draft | Manager only |
@@ -96,12 +96,14 @@ token. This proves that tokens are checked, not who a person is.
 - `api` issues short-lived JWTs for demo users from the seeded data. There
   is no sign-up.
 - Each token carries `sub` (user id), `role` (`resident` or `manager`), `aud`, `iat` and
-  `exp`. For residents, `unit_id` (the canonical unit id) is added in D3, when something
-  reads it.
+  `exp`. A token for `mcp` also carries `units`, a list such as `CEM/B-03-04`, because three
+  residents have a unit in two buildings. The list comes from the office's resident file and is
+  empty for a manager.
 - `api` verifies the signature, expiry and role on every request. The role must also
   match the `users` table, so a removed user is stopped at once. Apart from that, a
   token cannot be cancelled early. `mcp`
-  does the same with its own token.
+  checks its own token too, but it has no user list. Its tokens last 5 minutes, so a removed user
+  is stopped by then.
 - A token is made for one server only, named in its `aud` claim. `api` never
   passes on the token it received. It issues a new short-lived one for `mcp`,
   and `mcp` refuses a token made for `api`.
@@ -291,6 +293,8 @@ reads a winning version before any of it is used.
 - `PMS_API_KEY` lets a program read any unit's records in the property API. It says nothing
   about the person, so only a service that checks the person's role may hold it. Neither
   the key nor a wrong one is logged.
+- `mcp` takes only `MCP_TOKEN_SECRET` and `PMS_API_KEY` from `.env`. It never reads the API's
+  secret, the LLM key or the database address into use.
 - Only `.env.example`, with empty values, is committed. `.env` is in
   `.gitignore`.
 - A `gitleaks` pre-commit hook scans staged files.

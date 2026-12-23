@@ -735,7 +735,7 @@ Known limits:
 
 **Settings.** The owner adds `PMS_API_KEY` to `.env` for D2b. D2a needs nothing.
 
-### D3. MCP server, first two tools (planned)
+### D3. MCP server, first two tools (D3a done, D3b next)
 
 **Goal.** An AI client can use the office's tools through one standard server, and that
 server decides for itself what each person may see.
@@ -751,33 +751,48 @@ flowchart LR
     api -->|drafts, approvals, audit log| db[(Postgres)]
 ```
 
-**D3a. The server and `get_unit_arrears`**
+**D3a. The server and `get_unit_arrears` (done)**
 
 | File | What it holds |
 |---|---|
 | `services/mcp-server/src/token.ts` | Checks the token |
 | `services/mcp-server/src/office.ts` | Asks the property API, with a 5 second limit |
 | `services/mcp-server/src/arrears.ts` | The tool, with a zod schema for what goes in and out |
+| `services/mcp-server/src/app.ts` | Puts these together, and refuses calls from web pages of other sites |
+| `services/mcp-server/src/settings.ts` | Reads its two secrets |
 | `services/mcp-server/src/server.ts` | Starts it on port 8030, on this computer only |
 | `services/mcp-server/scripts/call.ts` | Calls one tool from the command line, to try it |
 | `services/api/tokens.py`, `__main__.py` | `python -m services.api mcp-token R0495` prints a token for this server |
+| `services/tests/test_mcp_server.py` | Starts both real servers and asks about every unit |
 
-- [ ] The token has its own secret, `MCP_TOKEN_SECRET`, its own audience, `strata-mcp`,
+- [x] The token has its own secret, `MCP_TOKEN_SECRET`, its own audience, `strata-mcp`,
   and lasts 5 minutes. The MCP specification also says a server must refuse tokens made
   for another one, and must not pass on the token it received
-- [ ] A resident's token lists their units. Three residents have a unit in two buildings,
-  so it is a list, not the single `unit_id` that `security.md` names today. The units
+- [x] A resident's token lists their units. Three residents have a unit in two buildings,
+  so it is a list, not the single `unit_id` that `security.md` named before. The units
   come from the office's resident list, never from the request
-- [ ] A manager can ask about any unit. A resident gets the same refusal for a neighbour's
+- [x] A manager can ask about any unit. A resident gets the same refusal for a neighbour's
   unit as for one that does not exist
-- [ ] The balance keeps its doubts. The tool's text says the balance may be wrong whenever
+- [x] The balance keeps its doubts. The tool's text says the balance may be wrong whenever
   there is one, because a model may read only the text
-- [ ] A field that the schema does not list stops the reply, so nothing new from the
+- [x] A field that the schema does not list stops the reply, so nothing new from the
   property API can leak through by accident
-- [ ] The server reads only its own two settings from `.env`. It never holds the API's
+- [x] The server reads only its own two settings from `.env`. It never uses the API's
   secret, the OpenAI key or the database address
-- [ ] The Python and TypeScript sides share no code, so one test starts both real servers
+- [x] The Python and TypeScript sides share no code, so one test starts both real servers
   and calls the tool
+
+Result, 23 Dec 2026: checks 1 to 3 below pass, with 54 tests in TypeScript and 10 in
+Python. With both real servers running, a manager got the same answer as the property API
+for all 620 units, and each of the 760 residents could read their own units and was refused
+a neighbour's. Removing each of eight checks made at least one test fail.
+
+Known limits:
+
+- This server has no user list. A resident who is removed can still use a token they
+  already have, for up to 5 minutes
+- A refused try is in this server's own log, not yet in the audit log. The API adds that
+  in D3b, when it becomes the caller
 
 **D3b. `create_or_triage_ticket`, opening a ticket**
 
@@ -821,7 +836,7 @@ flowchart LR
 - OAuth sign-in from the MCP specification. It needs a login service, and this project has
   no real login
 
-**Packages, waiting for approval**
+**Packages, approved on 23 Dec 2026**
 
 Tried together on 23 Dec 2026 in a throwaway folder, on Node 22.24: a small server refused
 a missing token and one for another audience, and the Python client called its tool.
