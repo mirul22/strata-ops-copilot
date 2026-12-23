@@ -538,7 +538,7 @@ dependencies, so each starts with a question.
 |---|---|---|---|---|
 | [x] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
 | [x] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/`, details below | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
-| [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/` | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
+| [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/`, details below | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
 | [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
 | [ ] D5. Traces | OpenTelemetry to Jaeger, and an `llm_calls` table | `services/` | One request can be followed end to end, with no IC or phone number in it | Alerts |
 | [ ] D6. Demo UI | Ask, Approvals and Ops screens. The manager can edit a draft, and the edit is logged | `web/` | The approval flow works in a browser, with the resident's own message beside each draft | Resident screens |
@@ -734,6 +734,115 @@ Known limits:
 - Asking the model which messages matter
 
 **Settings.** The owner adds `PMS_API_KEY` to `.env` for D2b. D2a needs nothing.
+
+### D3. MCP server, first two tools (planned)
+
+**Goal.** An AI client can use the office's tools through one standard server, and that
+server decides for itself what each person may see.
+
+MCP is a common way to offer tools to AI programs. Built in three parts, with a review
+after each.
+
+```mermaid
+flowchart LR
+    user([Manager or resident]) -->|token for the API| api[api, Python]
+    api -->|new token, for this server only| mcp[mcp-server, TypeScript]
+    mcp -->|service key, read only| pms[property API, Python]
+    api -->|drafts, approvals, audit log| db[(Postgres)]
+```
+
+**D3a. The server and `get_unit_arrears`**
+
+| File | What it holds |
+|---|---|
+| `services/mcp-server/src/token.ts` | Checks the token |
+| `services/mcp-server/src/office.ts` | Asks the property API, with a 5 second limit |
+| `services/mcp-server/src/arrears.ts` | The tool, with a zod schema for what goes in and out |
+| `services/mcp-server/src/server.ts` | Starts it on port 8030, on this computer only |
+| `services/mcp-server/scripts/call.ts` | Calls one tool from the command line, to try it |
+| `services/api/tokens.py`, `__main__.py` | `python -m services.api mcp-token R0495` prints a token for this server |
+
+- [ ] The token has its own secret, `MCP_TOKEN_SECRET`, its own audience, `strata-mcp`,
+  and lasts 5 minutes. The MCP specification also says a server must refuse tokens made
+  for another one, and must not pass on the token it received
+- [ ] A resident's token lists their units. Three residents have a unit in two buildings,
+  so it is a list, not the single `unit_id` that `security.md` names today. The units
+  come from the office's resident list, never from the request
+- [ ] A manager can ask about any unit. A resident gets the same refusal for a neighbour's
+  unit as for one that does not exist
+- [ ] The balance keeps its doubts. The tool's text says the balance may be wrong whenever
+  there is one, because a model may read only the text
+- [ ] A field that the schema does not list stops the reply, so nothing new from the
+  property API can leak through by accident
+- [ ] The server reads only its own two settings from `.env`. It never holds the API's
+  secret, the OpenAI key or the database address
+- [ ] The Python and TypeScript sides share no code, so one test starts both real servers
+  and calls the tool
+
+**D3b. `create_or_triage_ticket`, opening a ticket**
+
+- [ ] The tool checks the request and returns a draft. It saves nothing. The API saves the
+  draft as a pending action, under the user it already knows. So the tool server has no way
+  to write, and only one place adds to the audit log
+- [ ] `POST /tickets` in the API is the first user of the tool. It covers a fault that did
+  not arrive as a message, such as a phone call. A manager can do it for any unit, a
+  resident only for their own
+- [ ] The manager approves it the same way as a draft from a message
+- [ ] The same request sent twice, while the first still waits, gives one draft
+- [ ] A summary that claims a waiver or an approval is refused, as in slice B
+- [ ] A resident's try for another unit adds a `denied` row to the audit log
+
+**D3c. `create_or_triage_ticket`, changing a ticket**
+
+- [ ] Triage changes the category, priority or status of a ticket made through the agent.
+  For a manager only, and it also waits for approval
+- [ ] The draft keeps the old values. If the ticket changed in the meantime, approving is
+  refused
+- [ ] The 300 old tickets cannot be changed, because their file is read-only
+
+**Done when**
+
+1. These are refused: no token, an expired one, one signed with another secret, one with no
+   signature, one missing a claim, and a token made for the API. The API also refuses a
+   token made for this server.
+2. For each of the 620 units, the tool gives the same balance and doubts as the property API.
+3. Each resident sees their own units and no other. Tested for a resident with two units too.
+4. Every way of calling the tools leaves the ticket table unchanged until a manager approves.
+5. No token, key, name, IC or phone number in any log line or reply.
+
+**Left out**
+
+- A model that picks the tools itself. With two tools there is little to pick. It comes in
+  D4, with scenarios to score it
+- Moving the drafts from resident messages behind this server. They already work, and the
+  model there fills in a form and needs no tool
+- Moving `agent/tools.py`. Creating the ticket, marking the action and writing the audit
+  row must stay in one database transaction
+- OAuth sign-in from the MCP specification. It needs a login service, and this project has
+  no real login
+
+**Packages, waiting for approval**
+
+Tried together on 23 Dec 2026 in a throwaway folder, on Node 22.24: a small server refused
+a missing token and one for another audience, and the Python client called its tool.
+
+| Package | For | Why | Other option |
+|---|---|---|---|
+| `@modelcontextprotocol/server` 2.6.0 | Running | The official MCP library | Version 1 (`sdk` 1.32.3): works, but the older line |
+| `@modelcontextprotocol/node` 2.1.3 | Running | Connects it to Node's own web server | Express: one more framework |
+| `zod` 4.6.7 | Running | Checks what goes in and out. The project rules ask for it | None |
+| `jose` 6.3.1 | Running | Checks the token | By hand: easy to get wrong |
+| `@modelcontextprotocol/client` 2.6.0 | Development | Calls the server in tests and from `call.ts` | Writing requests by hand |
+| `typescript` 6.0.3 | Development | Type checks. Version 7 is out, but `typescript-eslint` accepts only up to 6.0 | None |
+| `eslint` 10.17.0, `typescript-eslint` 8.77.0, `prettier` 3.10.3 | Development | The project rules ask for them | None |
+| `@types/node` 22.20.8 | Development | Types for Node 22 | None |
+| `mcp` 2.4.1, in Python, from D3b | Running | Lets the API call the server | Writing the protocol by hand |
+
+`mcp` brings 11 more Python packages, the largest being `cryptography`. Node 22.18 or newer
+runs TypeScript files and tests by itself, so no build step or test library is needed.
+
+**Settings.** The owner adds `MCP_TOKEN_SECRET` to `.env` for D3a. No model is called in
+D3, so nothing costs money.
 
 ## Slice E: experiments, only after C
 
