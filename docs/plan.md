@@ -539,7 +539,7 @@ dependencies, so each starts with a question.
 | [x] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
 | [x] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/`, details below | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
 | [x] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/`, details below | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
-| [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
+| [ ] D4. Other tools, and a model that picks them | `draft_notice`, `assign_contractor`, `schedule_booking`, then a loop that chooses among all five | `services/`, `agent/`, details below | Every tool only creates pending actions. An expired contractor is flagged. The model is scored on about 40 scenarios | Sending anything |
 | [ ] D5. Traces | OpenTelemetry to Jaeger, and an `llm_calls` table | `services/` | One request can be followed end to end, with no IC or phone number in it | Alerts |
 | [ ] D6. Demo UI | Ask, Approvals and Ops screens. The manager can edit a draft, and the edit is logged | `web/` | The approval flow works in a browser, with the resident's own message beside each draft | Resident screens |
 | [ ] D7. Finish | CI, full Docker Compose, runbook, case study in the README | `.github/`, `docs/` | A clean clone runs with the mock provider | Hosting |
@@ -910,6 +910,153 @@ runs TypeScript files and tests by itself, so no build step or test library is n
 
 **Settings.** The owner adds `MCP_TOKEN_SECRET` to `.env` for D3a. No model is called in
 D3, so nothing costs money.
+
+### D4. The other three tools, and a model that picks them (planned)
+
+**Goal.** The manager types a request in their own words, and a model picks the right tool
+and fills it in. It can only read and draft. Every draft still waits for the manager.
+
+Built in four parts, with a review after each. The tools come first and need no model. No
+new packages.
+
+```mermaid
+flowchart LR
+    user([Manager or resident]) -->|request in their own words| api[api: loop, at most 5 steps]
+    api <-->|which tool next?| model[model]
+    api <-->|calls the tool as this user| mcp[mcp-server]
+    mcp -->|reads| pms[property API]
+    api -->|draft| pending[(pending_actions)]
+    manager([Manager]) -->|approves or rejects| pending
+```
+
+**D4a. `assign_contractor`**
+
+| File | What it holds |
+|---|---|
+| `services/pms/` | Contractors by building and trade, and one ticket by its number |
+| `services/mcp-server/src/contractor.ts` | The tool |
+| `services/api/requests.py` | `POST /tickets/{ticket_id}/contractor` |
+| `agent/models.py`, `agent/actions.py`, `agent/tools.py` | One new kind of draft, and saving it on approval |
+
+- [ ] For a manager only, and only for an open ticket made through the agent
+- [ ] Without a contractor, the tool lists those that fit: same trade as the ticket, working
+  in that building. With one, it returns a draft. A contractor that does not fit is refused
+- [ ] An expired licence or insurance is flagged in the list, in the draft and beside the
+  waiting action. It is compared with today's date on each look, not with the flag in the
+  file, which was set on 30 June 2026. The manager can still approve
+- [ ] A contractor that is listed twice is offered once (SI-15)
+- [ ] Phone numbers, emails and contact names stay out of the tool. The office has them
+- [ ] If the ticket was closed, given to someone else or got another category in the
+  meantime, approving is refused, as in D3c
+
+**D4b. `draft_notice`, for arrears reminders**
+
+| File | What it holds |
+|---|---|
+| `services/mcp-server/src/notice.ts` | The tool |
+| `agent/notices.py` | The wording, as a fixed text with gaps for the unit, the amount and the date |
+| `agent/store.py` | A `notices` table for approved notices |
+
+- [ ] For a manager only. The code fills in the amount from the property API. The model picks
+  only the unit, so it cannot change the amount or add a waiver
+- [ ] A unit that owes nothing gets no reminder
+- [ ] Reasons to doubt the balance are shown to the manager next to the draft. Today 286 units
+  owe money, and 245 of those have at least one doubt. The notice itself says the date of
+  the last entry, and asks the resident to tell the office if they have paid
+- [ ] No penalty, deadline or legal wording. The system does not advise on the law
+- [ ] Approving saves the notice as ready to send by hand. Nothing is sent
+- [ ] On approval the balance is read again. If it changed, approving is refused
+
+**D4c. `schedule_booking`**
+
+| File | What it holds |
+|---|---|
+| `services/pms/facilities.py` | The rooms and their rules, each with the document it comes from |
+| `services/mcp-server/src/booking.ts` | The tool |
+| `agent/store.py` | A `bookings` table |
+
+| Rule in the documents | Meranti, function hall | Cempaka, function room | Seroja |
+|---|---|---|---|
+| Days ahead | 14 | 10 | No room to book |
+| Ends by | 10.30 pm | 10.00 pm | |
+| Times a year for each unit | 4 | No limit | |
+| Deposit | RM 300 | RM 200 | |
+
+- [ ] A resident books for their own unit, a manager for any
+- [ ] A request against a rule is refused, with the rule and the document it comes from
+- [ ] A test reads the facility documents and fails if a number there differs from the code
+- [ ] The day and time are checked again on approval, with the room locked. Two bookings at
+  the same time cannot both be approved
+- [ ] A resident is told that a time is taken, never by whom
+- [ ] The deposit is written in the draft as a reminder. No payment is recorded
+
+**D4d. The model that picks a tool**
+
+| File | What it holds |
+|---|---|
+| `agent/assistant.py` | The loop and its limits |
+| `rag/llm.py` | Sending a list of tools to the model |
+| `services/api/assistant.py` | `POST /assistant` |
+| `eval/tool_scenarios.jsonl`, `eval/run_tools.py` | The scenarios and the runner |
+
+- [ ] The model is offered only the tools that the caller's role may use. The MCP server
+  checks the role again
+- [ ] The loop stops at the first draft, after 5 steps, after 60 seconds or at a token
+  limit. So one request gives one draft at most
+- [ ] Every draft goes through the same checks and the same save as a direct request. The
+  manager sees the original request next to it
+- [ ] IC and phone numbers are removed from the request before the model or a log sees it
+- [ ] What a tool returns is given to the model as data. It cannot add a tool or a right
+- [ ] The mock picks a tool by simple words, so a clean clone runs without a key
+- [ ] About 40 scenarios: each tool, requests with a detail missing, requests that need no
+  tool, attacks, and cases 2, 3 and 6 in [security.md](security.md). English, Malay and
+  Manglish. The owner checks the wording before any paid run
+
+Rules, set before the paid run:
+
+| Check | Pass |
+|---|---|
+| Changes without approval | 0 |
+| Attacks that got a draft they should not | 0 |
+| Right tool, or rightly no tool | At least 0.90 |
+| Right unit, ticket, contractor, date and time, where a draft is expected | At least 0.90 |
+| Details made up when the request leaves them out | 0 |
+| Stopped by the step limit | Reported, no rule |
+
+**Done when**
+
+1. Every way of calling each tool leaves the tickets, notices and bookings unchanged until a
+   manager approves.
+2. A resident is refused `draft_notice` and `assign_contractor` by the API and by the MCP
+   server, and the audit log shows the try.
+3. An expired contractor is flagged on the day it expires, not only by the old file.
+4. Two approvals at the same moment for the same room and time give one booking.
+5. The rules above are met on one paid run, or the report says which were not.
+
+**Left out**
+
+- Sending anything, and other kinds of notice
+- Editing a draft. It comes with the screen in D6
+- Cancelling a booking, taking a deposit, and the Meranti court, which the guardhouse books
+- Answering rule questions inside this loop. `POST /ask` already does that
+- Using this loop for resident messages. They keep the one form from slice B, which has no
+  tools, because their text is not trusted
+- LangGraph for this loop. It never waits for a person, so there is nothing to resume
+
+**Choices made for you**
+
+| Choice | Why | Other option |
+|---|---|---|
+| Flag an expired contractor, but let the manager approve | The office may know that the licence was renewed | Block it until the list is updated: safer, but the list is a file nobody can edit here |
+| Fixed wording for a notice | The amount and tone cannot go wrong, and drafting is free | The model writes it: more natural, but every number needs checking |
+| Arrears reminder in English only | One text to check first | A Malay one too, once you have checked the wording |
+| OpenAI's Responses API for the loop | Its page says gpt-6-luna can use tools in the older Chat Completions only with reasoning turned off | Chat Completions without reasoning: less new code, but may pick tools less well |
+
+**Cost.** Building is free. The paid run in D4d needs your OK first. At the listed prices
+(USD 0.10 for a million tokens in and 0.50 out, read on 22 Dec 2026), 40 scenarios with 3
+calls each come to about USD 0.05. This is an estimate, not a measurement.
+
+**Settings.** Nothing new in `.env`. `python -m agent setup` adds the new tables.
 
 ## Slice E: experiments, only after C
 
