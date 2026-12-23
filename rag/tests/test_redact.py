@@ -8,6 +8,7 @@ from rag.redact import redact, redact_counted
     [
         "IC 850214-10-5523 here",
         "IC 850214105523 here",
+        "IC 900101 14 5678 here",
     ],
 )
 def test_redact_ic_formats(text: str) -> None:
@@ -25,10 +26,29 @@ def test_redact_ic_formats(text: str) -> None:
         "+60123456789",
         "03-2345 6789",
         "04-234 5678",
+        "+60 12-345 6789",
+        "60 12 345 6789",
+        "+60 3-1234 5678",
+        "+601112345678",
+        "082-123 456",
+        "01-2345 6789",
     ],
 )
 def test_redact_phone_formats(phone: str) -> None:
     assert redact(f"call {phone} now") == "call [PHONE] now"
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("A-12-03+900101145678", "A-12-03+[IC]"),
+        ("A-12-03+601112345678", "A-12-03+[PHONE]"),
+        ("card 123456 900101-14-5678", "card 123456 [IC]"),
+        ("bay 085 012-345 6789", "bay 085 [PHONE]"),
+    ],
+)
+def test_redact_masks_whole_number_next_to_another(text: str, masked: str) -> None:
+    assert redact(text) == masked
 
 
 def test_redact_leaves_rule_text_alone() -> None:
