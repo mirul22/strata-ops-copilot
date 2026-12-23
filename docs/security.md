@@ -128,9 +128,9 @@ in `api`, before anything is written to logs or traces.
 
 | Item | Formats to catch | Replaced with |
 |---|---|---|
-| Malaysian IC number | `YYMMDD-PB-####` with dashes, or 12 digits without dashes | `[IC]` |
-| Malaysian mobile | `01X-XXX XXXX`, `01X-XXXXXXXX`, `+601X-XXX XXXX`, with or without spaces or dashes | `[PHONE]` |
-| Malaysian landline | `0X-XXX XXXX`, `03-XXXX XXXX`, `+60X-...` | `[PHONE]` |
+| Malaysian IC number | `YYMMDD-PB-####` with dashes, `YYMMDD PB ####` with spaces, or 12 digits without dashes | `[IC]` |
+| Malaysian mobile | `01X-XXX XXXX`, `01X-XXXXXXXX`, `+601X-XXX XXXX`, `+60 1X-XXX XXXX`, with or without spaces or dashes | `[PHONE]` |
+| Malaysian landline | `0X-XXX XXXX`, `03-XXXX XXXX`, `08X-XXX XXX` (Sabah and Sarawak), `+60X-...`, `+60 X-XXXX XXXX` | `[PHONE]` |
 
 The rules are regular expressions for these formats. Presidio is on the
 stretch list.
