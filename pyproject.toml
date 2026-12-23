@@ -39,6 +39,7 @@ testpaths = [
     "eval/tests",
     "agent/tests",
     "services/api/tests",
+    "services/pms/tests",
 ]
 
 [tool.setuptools.packages.find]

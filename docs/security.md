@@ -31,6 +31,7 @@ The order of work is in [plan.md](plan.md).
 | Generated code runs with no network and no secrets | Planned, slice E | `experiments/` |
 | Signed tokens that last 15 minutes, for the API | Built | `services/api/tokens.py` |
 | Role compared with the users table on every API request | Built | `services/api/auth.py` |
+| Service key on every property API request, checked before anything else | Built | `services/pms/app.py` |
 | A resident can only draft from their own message | Built | `services/api/tickets.py` |
 | Role checked again at the tool server | Planned, slice D | `services/mcp-server/` |
 | Unit-level access checks | Planned, slice D | `services/mcp-server/` |
@@ -287,6 +288,9 @@ reads a winning version before any of it is used.
 - Secrets (LLM API key and database password today, JWT signing secret in slice
   D) are read
   from environment variables.
+- `PMS_API_KEY` lets a program read any unit's records in the property API. It says nothing
+  about the person, so only a service that checks the person's role may hold it. Neither
+  the key nor a wrong one is logged.
 - Only `.env.example`, with empty values, is committed. `.env` is in
   `.gitignore`.
 - A `gitleaks` pre-commit hook scans staged files.

@@ -537,7 +537,7 @@ dependencies, so each starts with a question.
 | Part | Goal | Main files | Done when | Left out |
 |---|---|---|---|---|
 | [x] D1. API and tokens | FastAPI over the existing answer and approval code, with short-lived signed tokens | `services/api/`, details below | Expired, forged and wrong-audience tokens are refused. A resident token cannot approve | Sign-up, passwords |
-| [ ] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/`, details below | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
+| [x] D2. Property data | Mock property API over the ingest output, including tickets | `services/pms/`, details below | Reads match the ingest output. A manager can list the messages that got no ticket and mark one as handled, and the log shows it | Changing a ledger |
 | [ ] D3. MCP server, first two tools | TypeScript server with `create_or_triage_ticket` and `get_unit_arrears` | `services/mcp-server/` | A token made for the API is refused here. The role is checked again. A resident sees only their own unit | Other tools |
 | [ ] D4. MCP server, other tools | `draft_notice`, `assign_contractor`, `schedule_booking` | `services/mcp-server/` | Every tool only creates pending actions. An expired contractor is flagged | Sending anything |
 | [ ] D5. Traces | OpenTelemetry to Jaeger, and an `llm_calls` table | `services/` | One request can be followed end to end, with no IC or phone number in it | Alerts |
@@ -644,7 +644,7 @@ sends nothing unless an exporter is set up, which D5 decides.
 API uses the model set there, so with `LLM_PROVIDER=openai` each question or draft is a
 paid call. Tests use the mock.
 
-### D2. Property data and the no-ticket list (D2a done, D2b next)
+### D2. Property data and the no-ticket list (done)
 
 **Goal.** No resident message is lost, and the tools in D3 can read what a unit owes
 without hiding doubt about the number.
@@ -675,7 +675,7 @@ test for check 1 drafts, approves, rejects and handles some of the 25 resident m
 leaves 5 unread, and finds each one in exactly one place. It was also tried on the real
 server.
 
-**D2b. Property API**
+**D2b. Property API (done)**
 
 A small service that stands in for the office's own system. It reads the files from
 `python -m ingest` and never changes them.
@@ -690,15 +690,28 @@ A small service that stands in for the office's own system. It reads the files f
 | `GET /units/{building}/{unit}/arrears` | The balance, the date of the last entry, and every reason to doubt the balance |
 | `GET /units/{building}/{unit}/tickets` | The 300 old tickets and the ones approved through the agent, for that unit |
 
-- [ ] The balance always comes with its doubts. Of the 620 units, 384 have ledger rows
+- [x] The balance always comes with its doubts. Of the 620 units, 384 have ledger rows
   that ingest left out, such as a payment with no amount, and 223 may have a payment
   entered twice. Together that is 484 units, so a bare number would be unsafe to act on
-- [ ] Nothing is corrected by guessing. Possible duplicates stay in the balance, and the
+- [x] Nothing is corrected by guessing. Possible duplicates stay in the balance, and the
   reply says how much they come to. Another 133 left-out rows name no real unit. They
-  cannot be tied to anyone, and every reply says how many there are
-- [ ] Callers need a service key, `PMS_API_KEY`. Without it, anyone on the computer could
+  cannot be tied to anyone, and every reply says how many there are in that building,
+  because each building has its own ledger
+- [x] Callers need a service key, `PMS_API_KEY`. Without it, anyone on the computer could
   read any unit's arrears and go around the roles
-- [ ] No names, IC or phone numbers in any reply
+- [x] No names, IC or phone numbers in any reply. Resident ids are left out too
+
+Result, 23 Dec 2026: checks 3 and 4 below pass, with 46 new tests. The tests read the
+files on their own and compare all 620 balances, all 564 left-out rows, all 265 possible
+duplicates and all 300 old tickets. It was also tried on the real server. One example:
+unit B-03-04 in Cempaka looks RM 320 in advance, but the same RM 320 payment is there
+twice, so it may simply owe nothing.
+
+Known limits:
+
+- The service reads the files once. After a new `python -m ingest`, it must be restarted
+- 10 old tickets name no real unit. They stay in the quarantine file and no reply shows them
+- The model is told to write ticket summaries without names, but no code checks that
 
 **Done when**
 
@@ -720,7 +733,7 @@ A small service that stands in for the office's own system. It reads the files f
   a read-only file cannot be changed by mistake
 - Asking the model which messages matter
 
-**Settings.** The owner adds `PMS_API_KEY` to `.env` before D2b. D2a needs nothing.
+**Settings.** The owner adds `PMS_API_KEY` to `.env` for D2b. D2a needs nothing.
 
 ## Slice E: experiments, only after C
 

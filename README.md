@@ -101,6 +101,10 @@ a forecast for a real office.
   approve or reject them, next to the resident's own message. Messages
   that got no ticket stay on a list until the manager marks them as handled. Every
   request needs a signed token that lasts 15 minutes, made on the command line.
+- **Property API** (`services/pms/`): stands in for the office's own system and only reads.
+  It gives what a unit owes and the unit's tickets. The balance always comes with the
+  reasons to doubt it, such as a payment that may have been entered twice. That is so for
+  484 of the 620 units.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
@@ -184,6 +188,23 @@ Invoke-RestMethod http://127.0.0.1:8010/messages/open -Headers $headers
 
 The API also uses the model set in `.env`, so with `openai` each question or draft is a
 paid call.
+
+Read property records. Set `PMS_API_KEY` in `.env` the same way as `API_TOKEN_SECRET`, with
+a new value. Restart it after running `python -m ingest` again, because it reads the
+files only at the start:
+
+```
+python -m services.pms serve
+```
+
+Then in a second PowerShell window:
+
+```
+$key = python -c "from dotenv import dotenv_values; print(dotenv_values('.env')['PMS_API_KEY'])"
+$office = @{"X-API-Key" = $key}
+Invoke-RestMethod http://127.0.0.1:8020/units/CEM/B-03-04/arrears -Headers $office
+Invoke-RestMethod http://127.0.0.1:8020/units/CEM/B-03-04/tickets -Headers $office
+```
 
 Checks:
 

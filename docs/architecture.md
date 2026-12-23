@@ -8,8 +8,8 @@ work is in [plan.md](plan.md).
 
 ## Built today
 
-Python commands and one Postgres container. A small API
-runs on the same computer. There is no login page or UI yet.
+Python commands and one Postgres container. Two small services, the API and the property API,
+run on the same computer. Nothing calls the property API yet. The MCP server will. There is no login page or UI yet.
 
 | Part | Command | What it does |
 |---|---|---|
@@ -17,6 +17,7 @@ runs on the same computer. There is no login page or UI yet.
 | `ingest/` | `python -m ingest` | Cleans the files, quarantines bad rows, removes IC and phone numbers from messages, writes a data-quality report. Output is files, not database tables |
 | `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
 | `services/api/` | `python -m services.api serve` | For a caller with a signed token: answers a rule question, drafts a ticket, and lets a manager approve or reject drafts and see which messages have none |
+| `services/pms/` | `python -m services.pms serve` | Stands in for the office's property system. For a caller with the service key: what a unit owes, with every reason to doubt it, and the unit's tickets. It only reads |
 | `eval/` | `python -m eval.run` | Scores 43 English or 15 Malay questions and saves each run. `eval.run_agent` does the same for 49 resident messages through the agent |
 | `agent/` | `python -m agent` | Drafts a ticket from a resident message, saves it, lets a manager approve or reject it, creates the ticket once, and keeps the audit log |
 | `db` | `docker compose up -d` | Postgres with pgvector. Holds `doc_chunks`, the five `agent/` tables, and LangGraph's checkpoint tables |
@@ -96,7 +97,7 @@ synthetic office files are a batch input to ingest, not a container.
 | `web` | TypeScript, Next.js | Demo UI with three screens: Ask (a question and a cited answer), Approvals (pending actions for the manager to approve or reject), Ops (latency, cost and pending-action counts). Calls only `api`. |
 | `api` | Python 3.12, FastAPI | The only entry point for the UI and the CLI. Checks the JWT and role, redacts PII, runs retrieval and the agent loop (an MCP client), applies the guardrails (step cap, cost budget, tool allowlist per role), runs the approval gate, and writes the audit log and `llm_calls`. Also hosts ingest and eval as CLI commands. |
 | `mcp` | TypeScript | MCP server with the five tools: `get_unit_arrears`, `create_or_triage_ticket`, `draft_notice`, `assign_contractor`, `schedule_booking`. Every input and output has a zod schema. Checks the caller's role again before running a tool. |
-| `pms` | To be decided | Mock property-management API for units, arrears, tickets, bookings and contractors, seeded from `data/generate/`. Stands in for the office's Excel and spreadsheets. |
+| `pms` | Python 3.12, FastAPI | Mock property-management API. Arrears and tickets work today, from the files `ingest` writes. Bookings and contractors come with their tools. Stands in for the office's Excel and spreadsheets. |
 | `db` | Postgres with pgvector | One database: document chunks and their embeddings, structured data loaded by ingest, pending actions, the audit log, and `llm_calls`. |
 | `jaeger` | Jaeger | Receives OpenTelemetry traces from `api` and `mcp` and shows the latency of each step in a request. |
 
@@ -189,12 +190,21 @@ the tool allowlist in `api` and again by `mcp`.
 | Mock LLM mode as the default | A clean clone and CI run with no API key and no cost. Tests give the same result every time. | Always call a real provider: more realistic, but tests become slow, flaky and paid, and reviewers cannot run the repo. |
 | OpenTelemetry traces to Jaeger, plus an `llm_calls` table | Traces show where time goes across `api`, `mcp` and `pms`. The table answers "what does a request cost" with a simple SQL query. OpenTelemetry is vendor-neutral. | Langfuse for LLM cost and traces: richer LLM views, but another service and dependency. It is on the stretch list. |
 
+### Property API
+
+It reads the cleaned files once at the start, about 13,000 ledger rows in a tenth of a
+second, and takes approved tickets from Postgres. A balance is charges minus payments. Next
+to it come the ledger rows that ingest left out for that unit, the entries that may be
+duplicates and how much they come to, and how many rows in that building name no real
+unit. Nothing is corrected by guessing.
+
+Callers send a service key. It proves which program is asking, not which person. The MCP
+server will check the person's token and role before it asks.
+
 ## Open points
 
 Decided since the first version: embeddings run locally with
 `bge-small-en-v1.5`, and the relevance threshold is 0.60 (`rag/answer.py`).
 
-- Language of `pms`. The roadmap does not fix it. A small FastAPI service
-  keeps the stack to two languages.
 - Whether `mcp` reads `db` directly or only through `pms`. The plan is
   only through `pms`, so there is one place that owns property data.

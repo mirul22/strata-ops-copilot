@@ -50,9 +50,9 @@ def read_token(token: str, secret: str) -> User:
         raise InvalidToken(type(error).__name__) from None
 
 
-def check_secret(secret: str | None) -> str:
+def check_secret(secret: str | None, name: str = "API_TOKEN_SECRET") -> str:
     if not secret or len(secret.encode()) < MIN_SECRET_BYTES:
         raise SystemExit(
-            f"Set API_TOKEN_SECRET in .env to at least {MIN_SECRET_BYTES} characters."
+            f"Set {name} in .env to at least {MIN_SECRET_BYTES} characters."
         )
     return secret
