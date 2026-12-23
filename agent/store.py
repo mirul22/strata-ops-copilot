@@ -30,13 +30,15 @@ CREATE TABLE IF NOT EXISTS tickets (
     action_id text NOT NULL UNIQUE REFERENCES pending_actions,
     building text NOT NULL,
     unit_id text NOT NULL,
-    resident_id text NOT NULL,
+    resident_id text,
     category text NOT NULL,
     priority text NOT NULL,
     summary text NOT NULL,
     status text NOT NULL DEFAULT 'open',
     opened_at timestamptz NOT NULL DEFAULT now()
 );
+-- For a table made before tickets could come without a resident.
+ALTER TABLE tickets ALTER COLUMN resident_id DROP NOT NULL;
 CREATE TABLE IF NOT EXISTS handled_messages (
     action_id text PRIMARY KEY,
     message_id text NOT NULL,

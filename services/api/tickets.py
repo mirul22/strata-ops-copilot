@@ -10,7 +10,7 @@ from agent.actions import decide, reject
 from agent.inbox import OpenMessage, mark_handled, open_messages
 from agent.messages import UnknownMessage, read_message
 from agent.models import Status, TicketPayload
-from agent.runs import Setup, continue_run, source_text, start_run
+from agent.runs import Setup, finish, source_text, start_run
 from agent.store import get_action, open_actions
 from agent.tools import find_ticket
 from services.api.auth import CurrentUser, Database, manager
@@ -34,7 +34,8 @@ class Waiting(BaseModel):
     action_id: str
     status: Status
     draft: TicketPayload
-    # The resident's own words, or null if they changed after the draft.
+    # The resident's own words, or null if they changed after the draft or if a person
+    # asked for the ticket without a message.
     message: str | None
 
 
@@ -146,7 +147,7 @@ def approve_action(
     action_id: ActionId, user: CurrentUser, conn: Database, agent: AgentSetup
 ) -> Decided:
     decide(conn, action_id, user.user_id, "approved")
-    return finish(conn, agent, action_id)
+    return result(conn, agent, action_id)
 
 
 @router.post("/actions/{action_id}/reject")
@@ -158,12 +159,10 @@ def reject_action(
     agent: AgentSetup,
 ) -> Decided:
     reject(conn, action_id, user.user_id, body.reason)
-    return finish(conn, agent, action_id)
+    return result(conn, agent, action_id)
 
 
-def finish(conn: psycopg.Connection, agent: Setup, action_id: str) -> Decided:
-    message_id = get_action(conn, action_id).payload.message_id
-    continue_run(conn, agent, message_id, action_id)
-    status = get_action(conn, action_id).status
+def result(conn: psycopg.Connection, agent: Setup, action_id: str) -> Decided:
+    status = finish(conn, agent, action_id).status
     ticket_id = find_ticket(conn, action_id) if status == "applied" else None
     return Decided(action_id=action_id, status=status, ticket_id=ticket_id)

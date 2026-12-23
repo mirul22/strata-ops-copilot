@@ -4,7 +4,7 @@ import psycopg
 import pytest
 
 from services.api.__main__ import main
-from services.api.tests.conftest import SECRET
+from services.api.tests.conftest import MCP_SECRET, SECRET
 from services.api.tokens import User, read_token
 
 
@@ -14,6 +14,7 @@ def settings(
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.setenv("API_TOKEN_SECRET", SECRET)
+    monkeypatch.setenv("MCP_TOKEN_SECRET", MCP_SECRET)
 
 
 def test_token_has_the_role_from_the_users_table(

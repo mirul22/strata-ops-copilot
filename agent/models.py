@@ -1,6 +1,6 @@
 from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, model_validator
 
 from ingest.models import TicketCategory
 from rag.redact import redact
@@ -18,7 +18,15 @@ def clean(text: str) -> str:
     return redact(" ".join(printable.split()))
 
 
+def fits(text: str) -> str:
+    if not 0 < len(text) <= MAX_SUMMARY:
+        raise ValueError(f"a summary has 1 to {MAX_SUMMARY} characters")
+    return text
+
+
 Redacted = Annotated[str, AfterValidator(clean)]
+# The length is checked after cleaning, which can leave nothing.
+Summary = Annotated[Redacted, AfterValidator(fits)]
 
 
 class TicketDecision(BaseModel):
@@ -38,24 +46,27 @@ class TicketDecision(BaseModel):
         if self.decision == "ticket":
             if self.category is None or self.priority is None:
                 raise ValueError("a ticket needs a category and a priority")
-            if not 0 < len(self.summary) <= MAX_SUMMARY:
-                raise ValueError(f"a summary has 1 to {MAX_SUMMARY} characters")
+            fits(self.summary)
         return self
 
 
 class TicketPayload(BaseModel):
-    """What the manager approves. Building, unit and resident come from the message
-    record, never from the model."""
+    """What the manager approves. For a draft from a message, the building, unit and
+    resident come from the message record, never from the model."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    message_id: str
+    # Empty when a person asked for the ticket without a message.
+    message_id: str | None
     building: str
     unit_id: str
-    resident_id: str
+    # Empty when the manager asked, for example after a phone call.
+    resident_id: str | None
     category: TicketCategory
     priority: Priority
-    summary: Redacted = Field(min_length=1, max_length=MAX_SUMMARY)
+    summary: Summary
+    # The user who asked, when there is no message.
+    requested_by: str | None = None
 
 
 class Action(BaseModel):

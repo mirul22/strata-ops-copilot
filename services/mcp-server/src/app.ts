@@ -15,6 +15,7 @@ import { addArrearsTool } from "./arrears.ts";
 import { log } from "./log.ts";
 import { propertyApi } from "./office.ts";
 import type { Settings } from "./settings.ts";
+import { addTicketTool } from "./ticket.ts";
 import { tokenVerifier } from "./token.ts";
 
 export function createApp(settings: Settings): Server {
@@ -22,6 +23,7 @@ export function createApp(settings: Settings): Server {
   const tools = createMcpHandler(() => {
     const server = new McpServer({ name: "strata-office", version: "0.1.0" });
     addArrearsTool(server, office);
+    addTicketTool(server, office);
     return server;
   });
   const signedIn = requireBearerAuth({

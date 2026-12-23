@@ -76,7 +76,7 @@ def test_approve_creates_the_ticket_from_the_draft(
         "SELECT building, unit_id, resident_id, category, priority, summary, status"
         " FROM tickets"
     ).fetchone()
-    saved = payload.model_dump(exclude={"message_id"})
+    saved = payload.model_dump(exclude={"message_id", "requested_by"})
     assert row == (*saved.values(), "open")
 
 

@@ -10,10 +10,12 @@ from agent.mock import drafter_from_env
 from agent.runs import Setup
 from rag.ask import answer_question
 from rag.llm import provider_from_env
-from services.api import tickets
+from services.api import requests, tickets
 from services.api.auth import CurrentUser, Database
 from services.api.errors import add_error_replies, model_errors
-from services.api.tokens import check_secret
+from services.api.office_tools import MCP_URL, OfficeTools
+from services.api.tokens import check_secret, mcp_secret
+from services.api.units import RESIDENTS_CSV
 
 
 class Question(BaseModel):
@@ -35,7 +37,9 @@ def ask(body: Question, request: Request, user: CurrentUser, conn: Database) -> 
     return Answer(answer=result.text)
 
 
-def create_app(messages: Path = MESSAGES_JSONL) -> FastAPI:
+def create_app(
+    messages: Path = MESSAGES_JSONL, residents: Path = RESIDENTS_CSV
+) -> FastAPI:
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise SystemExit("DATABASE_URL is not set. See .env.example.")
@@ -43,7 +47,11 @@ def create_app(messages: Path = MESSAGES_JSONL) -> FastAPI:
     app.state.secret = check_secret(os.environ.get("API_TOKEN_SECRET"))
     app.state.provider = provider_from_env()
     app.state.setup = Setup(database_url, messages, drafter_from_env())
+    app.state.tools = OfficeTools(
+        os.environ.get("MCP_URL", MCP_URL), mcp_secret(), residents
+    )
     app.post("/ask")(ask)
     app.include_router(tickets.router)
+    app.include_router(requests.router)
     add_error_replies(app)
     return app

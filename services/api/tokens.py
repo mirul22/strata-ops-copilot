@@ -1,3 +1,4 @@
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -77,4 +78,13 @@ def check_secret(secret: str | None, name: str = "API_TOKEN_SECRET") -> str:
         raise SystemExit(
             f"Set {name} in .env to at least {MIN_SECRET_BYTES} characters."
         )
+    return secret
+
+
+def mcp_secret() -> str:
+    name = "MCP_TOKEN_SECRET"
+    secret = check_secret(os.environ.get(name), name)
+    if secret == os.environ.get("API_TOKEN_SECRET"):
+        # The MCP server could then make tokens for the API.
+        raise SystemExit(f"{name} must not be the same as API_TOKEN_SECRET.")
     return secret

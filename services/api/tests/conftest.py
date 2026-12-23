@@ -11,6 +11,7 @@ from services.api.tokens import User, make_token
 
 # New for each test run, so no key is ever written in the code.
 SECRET = secrets.token_urlsafe(32)
+MCP_SECRET = secrets.token_urlsafe(32)
 
 
 @pytest.fixture
@@ -18,9 +19,12 @@ def client(out_dir: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """The API on the test database, with the mock model and one passage found, so no
     embedding model is needed."""
     monkeypatch.setenv("API_TOKEN_SECRET", SECRET)
+    monkeypatch.setenv("MCP_TOKEN_SECRET", MCP_SECRET)
+    # Nothing listens here, so no test can reach a server that is really running.
+    monkeypatch.setenv("MCP_URL", "http://127.0.0.1:1/mcp")
     monkeypatch.setattr("rag.ask.embed_query", lambda text: [0.0])
     monkeypatch.setattr("rag.ask.retrieve", lambda *args: [PASSAGE])
-    return TestClient(create_app(out_dir / "messages.jsonl"))
+    return TestClient(create_app(out_dir / "messages.jsonl", out_dir / "residents.csv"))
 
 
 @pytest.fixture

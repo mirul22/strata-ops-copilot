@@ -10,7 +10,8 @@ work is in [plan.md](plan.md).
 
 Python commands and one Postgres container. Three small
 services run on the same computer: the API, the property API and the MCP server. The MCP server
-asks the property API. The API does not call the MCP server yet. There is no login page or UI yet.
+asks the property API. The API
+asks the MCP server when a person opens a ticket without a message. There is no login page or UI yet.
 
 | Part | Command | What it does |
 |---|---|---|
@@ -19,7 +20,7 @@ asks the property API. The API does not call the MCP server yet. There is no log
 | `rag/` | `python -m rag.index`, `python -m rag.ask` | Indexes the rule PDFs and answers questions with citations |
 | `services/api/` | `python -m services.api serve` | For a caller with a signed token: answers a rule question, drafts a ticket, and lets a manager approve or reject drafts and see which messages have none |
 | `services/pms/` | `python -m services.pms serve` | Stands in for the office's property system. For a caller with the service key: what a unit owes, with every reason to doubt it, and the unit's tickets. It only reads |
-| `services/mcp-server/` | `npm --prefix services/mcp-server start` | Offers the tool `get_unit_arrears` to AI programs, after checking who is asking |
+| `services/mcp-server/` | `npm --prefix services/mcp-server start` | Offers the tools `get_unit_arrears` and `create_or_triage_ticket` to AI programs, after checking who is asking |
 | `eval/` | `python -m eval.run` | Scores 43 English or 15 Malay questions and saves each run. `eval.run_agent` does the same for 49 resident messages through the agent |
 | `agent/` | `python -m agent` | Drafts a ticket from a resident message, saves it, lets a manager approve or reject it, creates the ticket once, and keeps the audit log |
 | `db` | `docker compose up -d` | Postgres with pgvector. Holds `doc_chunks`, the five `agent/` tables, and LangGraph's checkpoint tables |
@@ -98,7 +99,7 @@ synthetic office files are a batch input to ingest, not a container.
 |---|---|---|
 | `web` | TypeScript, Next.js | Demo UI with three screens: Ask (a question and a cited answer), Approvals (pending actions for the manager to approve or reject), Ops (latency, cost and pending-action counts). Calls only `api`. |
 | `api` | Python 3.12, FastAPI | The only entry point for the UI and the CLI. Checks the JWT and role, redacts PII, runs retrieval and the agent loop (an MCP client), applies the guardrails (step cap, cost budget, tool allowlist per role), runs the approval gate, and writes the audit log and `llm_calls`. Also hosts ingest and eval as CLI commands. |
-| `mcp` | TypeScript | MCP server with the five tools: `get_unit_arrears`, `create_or_triage_ticket`, `draft_notice`, `assign_contractor`, `schedule_booking`. Every input and output has a zod schema. Checks the caller's role again before running a tool. `get_unit_arrears` works today. |
+| `mcp` | TypeScript | MCP server with the five tools: `get_unit_arrears`, `create_or_triage_ticket`, `draft_notice`, `assign_contractor`, `schedule_booking`. Every input and output has a zod schema. Checks the caller's role again before running a tool. `get_unit_arrears` works today, and `create_or_triage_ticket` for new tickets. |
 | `pms` | Python 3.12, FastAPI | Mock property-management API. Arrears and tickets work today, from the files `ingest` writes. Bookings and contractors come with their tools. Stands in for the office's Excel and spreadsheets. |
 | `db` | Postgres with pgvector | One database: document chunks and their embeddings, structured data loaded by ingest, pending actions, the audit log, and `llm_calls`. |
 | `jaeger` | Jaeger | Receives OpenTelemetry traces from `api` and `mcp` and shows the latency of each step in a request. |
@@ -209,6 +210,11 @@ It holds no data and cannot write. For each call it checks the token, checks tha
 may see the unit, asks the property API with its own key, and checks the shape of the reply.
 A field it does not know stops the reply. The doubts about a balance are in the text of the
 answer as well as in the data, because a model may read only the text.
+
+Opening a ticket goes through two checks. `POST /tickets` in the API asks the MCP server,
+with a new token for the user who is calling. The server checks the unit and gives back a
+draft. The API compares it with what was asked, saves it as a pending action, and writes the
+audit log. The manager then approves it like any other draft.
 
 ## Open points
 

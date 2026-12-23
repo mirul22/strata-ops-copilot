@@ -21,6 +21,7 @@ def save_pending(
 ) -> str:
     """Safe to repeat: the same message always gives the same id, and the first
     draft saved under it stays."""
+    assert payload.message_id
     action_id = action_id_for(payload.message_id, message_text)
     with conn.transaction():
         inserted = conn.execute(

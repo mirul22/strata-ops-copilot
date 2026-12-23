@@ -128,7 +128,7 @@ def unit(entry: MessageEntry) -> tuple[str, str, str | None]:
     return entry.building, entry.unit_id, entry.resident_id
 
 
-def saved_unit(conn: psycopg.Connection, action_id: str) -> tuple[str, str, str]:
+def saved_unit(conn: psycopg.Connection, action_id: str) -> tuple[str, str, str | None]:
     payload = store.get_action(conn, action_id).payload
     return payload.building, payload.unit_id, payload.resident_id
 

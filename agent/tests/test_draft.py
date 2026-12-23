@@ -186,6 +186,7 @@ def test_payload_takes_the_unit_from_the_message(message: MessageEntry) -> None:
         "category": "plumbing",
         "priority": "high",
         "summary": "Kitchen pipe is leaking",
+        "requested_by": None,
     }
 
 

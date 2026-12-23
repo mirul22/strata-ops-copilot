@@ -102,7 +102,7 @@ def log(
             action_id=action.action_id,
             message_id=action.payload.message_id,
             unit_id=action.payload.unit_id,
-            requested_by=action.payload.resident_id,
+            requested_by=action.payload.requested_by or action.payload.resident_id,
             tool=CREATE_TICKET,
             payload=action.payload,
             reason=reason,

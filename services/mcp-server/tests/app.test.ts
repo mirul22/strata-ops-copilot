@@ -91,13 +91,33 @@ test("a resident gets the same answer for a neighbour and for no unit", async ()
   assert.deepEqual(seen, []);
 });
 
-test("the server offers only the arrears tool, and it only reads", async () => {
+test("the server offers two tools, and neither changes anything", async () => {
   const { url } = await start(json(arrears()));
   const { tools } = await (await signIn(url)).listTools();
   assert.deepEqual(
     tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint]),
-    [["get_unit_arrears", true]],
+    [
+      ["get_unit_arrears", true],
+      ["create_or_triage_ticket", true],
+    ],
   );
+});
+
+test("a refusal has a code that a program can read", async () => {
+  const { url } = await start(json(arrears()));
+  const result = await ask(url, { ...MINE, unit_id: "B-03-05" });
+  assert.deepEqual(result.structuredContent, { error: "not_your_unit" });
+});
+
+test("a resident gets a ticket draft for their own unit", async () => {
+  const { url } = await start(json(arrears()));
+  const client = await signIn(url);
+  const draft = { ...MINE, category: "lift", priority: "high", summary: "x" };
+  const result = await client.callTool({
+    name: "create_or_triage_ticket",
+    arguments: draft,
+  });
+  assert.deepEqual(result.structuredContent, draft);
 });
 
 test("a request without a token is refused", async () => {

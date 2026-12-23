@@ -2,6 +2,7 @@ import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 
 import { log } from "./log.ts";
 import { Arrears, Unit, type Office } from "./office.ts";
+import { mayUse, officeUnavailable, unitRefused } from "./refusals.ts";
 import { Caller } from "./token.ts";
 
 const DESCRIPTION =
@@ -29,9 +30,9 @@ export async function unitArrears(
   unit: Unit,
   office: Office,
 ): Promise<CallToolResult> {
-  if (!mayRead(caller, unit)) {
+  if (!mayUse(caller, unit)) {
     log("arrears", { user: caller.sub, result: "denied" });
-    return refusal(caller);
+    return unitRefused(caller);
   }
   const reply = await office(unit);
   switch (reply.kind) {
@@ -43,35 +44,15 @@ export async function unitArrears(
       };
     case "no_such_unit":
       log("arrears", { user: caller.sub, result: "no_such_unit" });
-      return refusal(caller);
+      return unitRefused(caller);
     case "unavailable":
       log("arrears", {
         user: caller.sub,
         result: "unavailable",
         why: reply.why,
       });
-      return failure("The office records cannot be read now.");
+      return officeUnavailable();
   }
-}
-
-function mayRead(caller: Caller, unit: Unit): boolean {
-  return (
-    caller.role === "manager" ||
-    caller.units.includes(`${unit.building}/${unit.unit_id}`)
-  );
-}
-
-/** A resident gets one answer for a neighbour's unit and for one that does not exist. */
-function refusal(caller: Caller): CallToolResult {
-  return failure(
-    caller.role === "manager"
-      ? "There is no such unit."
-      : "This is not one of your units.",
-  );
-}
-
-function failure(text: string): CallToolResult {
-  return { content: [{ type: "text", text }], isError: true };
 }
 
 /** The doubts are in the text too, because a model may read only the text. */

@@ -7,8 +7,14 @@ from dotenv import load_dotenv
 from agent.store import role_of
 from rag.store import connect
 from services.api.app import create_app
-from services.api.tokens import User, check_secret, make_mcp_token, make_token
-from services.api.units import RESIDENTS_CSV, units_of
+from services.api.tokens import (
+    User,
+    check_secret,
+    make_mcp_token,
+    make_token,
+    mcp_secret,
+)
+from services.api.units import RESIDENTS_CSV, units_for
 from services.server import serve
 
 
@@ -26,14 +32,14 @@ def print_token(user_id: str) -> None:
 
 
 def print_mcp_token(user_id: str, residents: Path) -> None:
-    name = "MCP_TOKEN_SECRET"
-    secret = check_secret(os.environ.get(name), name)
-    if secret == os.environ.get("API_TOKEN_SECRET"):
-        # The MCP server could then make tokens for the API.
-        raise SystemExit(f"{name} must not be the same as API_TOKEN_SECRET.")
+    secret = mcp_secret()
     user = seeded_user(user_id)
-    units = units_of(user_id, residents) if user.role == "resident" else []
-    print(make_mcp_token(user, units, secret))
+    try:
+        print(make_mcp_token(user, units_for(user, residents), secret))
+    except FileNotFoundError:
+        raise SystemExit(
+            "The resident list is missing. Run python -m ingest first."
+        ) from None
 
 
 def main(argv: list[str] | None = None, residents: Path = RESIDENTS_CSV) -> None:

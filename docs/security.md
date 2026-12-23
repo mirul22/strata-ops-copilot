@@ -33,8 +33,9 @@ The order of work is in [plan.md](plan.md).
 | Role compared with the users table on every API request | Built | `services/api/auth.py` |
 | Service key on every property API request, checked before anything else | Built | `services/pms/app.py` |
 | A resident can only draft from their own message | Built | `services/api/tickets.py` |
-| Role checked again at the tool server | Built for `get_unit_arrears` | `services/mcp-server/` |
-| Unit-level access checks | Built for `get_unit_arrears` | `services/mcp-server/src/arrears.ts` |
+| Role checked again at the tool server | Built for two tools | `services/mcp-server/` |
+| Unit-level access checks | Built for two tools | `services/mcp-server/src/refusals.ts` |
+| A draft that the tool server changed is not saved | Built | `services/api/office_tools.py` |
 | Traces with no personal data | Planned, slice D | `services/` |
 
 ## Principles
@@ -158,7 +159,8 @@ Built for maintenance tickets in `agent/actions.py` and `agent/tools.py`, run
 with `python -m agent` or through the API. The other tools follow in slice D.
 
 The four draft tools (`create_or_triage_ticket`, `draft_notice`,
-`assign_contractor`, `schedule_booking`) only create pending actions.
+`assign_contractor`, `schedule_booking`) only return a draft. The API saves it as a pending
+action, so the tool server has no way to write.
 
 States of a pending action: `pending` -> `approved` -> `applied`, or
 `pending` -> `rejected`. Only the approve and reject code moves an action out

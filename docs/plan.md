@@ -48,8 +48,8 @@ Open from earlier work:
 - A paid model run needs the owner's OK first, with a cost estimate.
 - `.env` is never opened or printed. The owner edits it.
 - New dependencies need an OK first. Approved so far: `langgraph`,
-  `langgraph-checkpoint-postgres`, `fastapi`, `uvicorn`, `pyjwt`, and `httpx2` for
-  tests.
+  `langgraph-checkpoint-postgres`, `fastapi`, `uvicorn`, `pyjwt`, `httpx2`
+  and `mcp`. The npm packages are listed in D3.
 - Checks: `ruff format --check .`, `ruff check .`, `mypy` on every package,
   `pytest`. Real results are reported, with what was not tested.
 - This file and the README are updated at the end of each slice, with a short
@@ -735,7 +735,7 @@ Known limits:
 
 **Settings.** The owner adds `PMS_API_KEY` to `.env` for D2b. D2a needs nothing.
 
-### D3. MCP server, first two tools (D3a done, D3b next)
+### D3. MCP server, first two tools (D3a and D3b done, D3c next)
 
 **Goal.** An AI client can use the office's tools through one standard server, and that
 server decides for itself what each person may see.
@@ -791,21 +791,48 @@ Known limits:
 
 - This server has no user list. A resident who is removed can still use a token they
   already have, for up to 5 minutes
-- A refused try is in this server's own log, not yet in the audit log. The API adds that
-  in D3b, when it becomes the caller
+- A refused try is in the audit log only when the call came through the API. A direct call
+  is in this server's own log
 
-**D3b. `create_or_triage_ticket`, opening a ticket**
+**D3b. `create_or_triage_ticket`, opening a ticket (done)**
 
-- [ ] The tool checks the request and returns a draft. It saves nothing. The API saves the
+| File | What it holds |
+|---|---|
+| `services/mcp-server/src/ticket.ts` | The tool. It checks the caller and the unit, and gives back a draft |
+| `services/mcp-server/src/refusals.ts` | Who may use a unit, and the refusals both tools share |
+| `services/api/office_tools.py` | Calls the MCP server with a new token for this user |
+| `services/api/requests.py` | `POST /tickets` |
+| `agent/requests.py` | Saves the draft as a pending action |
+| `services/tests/test_open_ticket.py` | The API, the MCP server and the property API, all real |
+
+- [x] The tool checks the request and returns a draft. It saves nothing. The API saves the
   draft as a pending action, under the user it already knows. So the tool server has no way
   to write, and only one place adds to the audit log
-- [ ] `POST /tickets` in the API is the first user of the tool. It covers a fault that did
+- [x] `POST /tickets` in the API is the first user of the tool. It covers a fault that did
   not arrive as a message, such as a phone call. A manager can do it for any unit, a
   resident only for their own
-- [ ] The manager approves it the same way as a draft from a message
-- [ ] The same request sent twice, while the first still waits, gives one draft
-- [ ] A summary that claims a waiver or an approval is refused, as in slice B
-- [ ] A resident's try for another unit adds a `denied` row to the audit log
+- [x] The manager approves it the same way as a draft from a message
+- [x] The same request sent twice, while the first still waits, gives one draft
+- [x] A summary that claims a waiver or an approval is refused, as in slice B
+- [x] A resident's try for another unit adds a `denied` row to the audit log
+
+Result, 24 Dec 2026: check 4 below passes for opening a ticket. 677 tests in Python and 66
+in TypeScript pass, with the mock model. Removing each of six checks made at least one test
+fail. On the real servers, a resident opened a request for their own unit in 0.3 seconds and
+was refused a neighbour's, and the manager's approval created one ticket.
+
+Choices made while building:
+
+- The API compares the draft it gets back with what the user asked, and saves nothing if
+  they differ. A faulty tool server cannot change what the manager reads
+- A ticket after a phone call has no message and no resident id, so both can be empty now.
+  The draft and the audit log name the user who asked. `python -m agent setup` changes the
+  older table
+- LangGraph is not used here. No model runs, so there is nothing to pause and continue. The
+  approval uses the same table and the same code as before
+
+Known limit: the MCP server and the property API must both be running to open a ticket this
+way. Drafts from messages do not need them.
 
 **D3c. `create_or_triage_ticket`, changing a ticket**
 
@@ -853,7 +880,8 @@ a missing token and one for another audience, and the Python client called its t
 | `@types/node` 22.20.8 | Development | Types for Node 22 | None |
 | `mcp` 2.4.1, in Python, from D3b | Running | Lets the API call the server | Writing the protocol by hand |
 
-`mcp` brings 11 more Python packages, the largest being `cryptography`. Node 22.18 or newer
+`mcp` brings 11 more Python packages, the largest being `cryptography`, and `pywin32` on
+Windows. It uses `httpx2`, which was already here for tests and now also runs in the API. Node 22.18 or newer
 runs TypeScript files and tests by itself, so no build step or test library is needed.
 
 **Settings.** The owner adds `MCP_TOKEN_SECRET` to `.env` for D3a. No model is called in

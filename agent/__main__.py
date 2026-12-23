@@ -11,7 +11,8 @@ from agent.draft import InvalidDraft, NotFromResident
 from agent.graph import MessageChanged, checkpoints
 from agent.messages import UnknownMessage
 from agent.mock import drafter_from_env
-from agent.runs import Setup, continue_run, source_text, start_run
+from agent.models import Action
+from agent.runs import Setup, finish, source_text, start_run
 from agent.tools import WrongStatus, find_ticket
 from ingest.__main__ import OUT_DIR
 from rag.store import connect
@@ -62,15 +63,21 @@ def show(conn: psycopg.Connection, action_id: str) -> None:
     )
 
 
+def origin(action: Action, messages: Path) -> str:
+    if action.payload.message_id is None:
+        return f"Asked for by {action.payload.requested_by}, without a message."
+    words = source_text(action, messages)
+    return words or "The message changed after this draft."
+
+
 def decide_and_resume(
     conn: psycopg.Connection, args: argparse.Namespace, out_dir: Path
 ) -> None:
     if args.command == "approve":
-        action = decide(conn, args.action, args.user, "approved")
+        decide(conn, args.action, args.user, "approved")
     else:
-        action = reject(conn, args.action, args.user, args.reason)
-    message_id = action.payload.message_id
-    continue_run(conn, setup_from_env(out_dir), message_id, args.action)
+        reject(conn, args.action, args.user, args.reason)
+    finish(conn, setup_from_env(out_dir), args.action)
     show(conn, args.action)
 
 
@@ -111,8 +118,7 @@ def run_command(
         case "pending":
             for action in store.open_actions(conn):
                 show(conn, action.action_id)
-                words = source_text(action, out_dir / "messages.jsonl")
-                print(f"    {words or 'The message changed after this draft.'}")
+                print(f"    {origin(action, out_dir / 'messages.jsonl')}")
         case "verify-audit":
             verify_audit(conn)
         case _:

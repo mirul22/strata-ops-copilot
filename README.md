@@ -106,9 +106,9 @@ a forecast for a real office.
   reasons to doubt it, such as a payment that may have been entered twice. That is so for
   484 of the 620 units.
 - **MCP server** (`services/mcp-server/`, TypeScript): offers the office's tools to AI
-  programs over a common standard. It has one tool so far, what a unit owes. It checks a
-  token made only for this server, so a manager can ask about any unit and a resident only
-  about their own.
+  programs over a common standard. It has two tools so far: what a unit
+  owes, and drafting a ticket. It checks a token made only for this server, so a manager can
+  ask about any unit and a resident only about their own.
 - **Evals** (`eval/`): 58 questions scored by code, with every run saved. Saved
   answers can be scored again without calling a model. Another 49 resident messages
   test the approval agent.
@@ -167,8 +167,8 @@ python -m eval.run_agent --label <name>
 ```
 
 Use the API. It needs the users that `python -m agent setup` loads. Set
-`API_TOKEN_SECRET` in `.env` to 32 characters or more, for example from
-`python -c "import secrets; print(secrets.token_urlsafe(48))"`:
+`API_TOKEN_SECRET` and `MCP_TOKEN_SECRET` in `.env` to two different values of 32 characters
+or more, for example from `python -c "import secrets; print(secrets.token_urlsafe(48))"`:
 
 ```
 python -m services.api serve
@@ -210,8 +210,7 @@ Invoke-RestMethod http://127.0.0.1:8020/units/CEM/B-03-04/arrears -Headers $offi
 Invoke-RestMethod http://127.0.0.1:8020/units/CEM/B-03-04/tickets -Headers $office
 ```
 
-Use the MCP server. It needs Node 22.18 or newer, and the property API running. Set
-`MCP_TOKEN_SECRET` in `.env` to another new value:
+Use the MCP server. It needs Node 22.18 or newer, and the property API running:
 
 ```
 npm --prefix services/mcp-server ci
@@ -223,6 +222,14 @@ Then ask as a resident, in another PowerShell window:
 ```
 $env:MCP_TOKEN = python -m services.api mcp-token R0495
 node services/mcp-server/scripts/call.ts get_unit_arrears building=CEM unit_id=B-03-04
+```
+
+Open a ticket for a fault that did not come as a message, with all three servers running and
+`$headers` from above. It waits for the manager like any other draft:
+
+```
+$fault = '{"building": "CEM", "unit_id": "B-03-04", "category": "plumbing", "priority": "medium", "summary": "The kitchen tap leaks."}'
+Invoke-RestMethod http://127.0.0.1:8010/tickets -Method Post -Body $fault -ContentType "application/json" -Headers $headers
 ```
 
 Checks:

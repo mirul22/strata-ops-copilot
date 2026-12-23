@@ -52,7 +52,7 @@ def test_token_signed_with_another_secret_is_refused() -> None:
 
 
 def test_token_with_no_signature_is_refused() -> None:
-    unsigned = jwt.encode(claims(), None, algorithm="none")
+    unsigned = jwt.encode(claims(), "", algorithm="none")
     with pytest.raises(InvalidToken):
         read_token(unsigned, SECRET)
 

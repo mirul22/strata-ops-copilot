@@ -15,8 +15,10 @@ from agent.draft import InvalidDraft, NotFromResident
 from agent.graph import MessageChanged
 from agent.inbox import HasDraft
 from agent.messages import UnknownMessage
+from agent.requests import ClaimsDecision
 from agent.store import UnknownAction
 from agent.tools import WrongStatus
+from services.api.office_tools import NoSuchUnit, NotYourUnit, ToolsUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -27,9 +29,16 @@ REPLIES: dict[type[Exception], tuple[int, str]] = {
     NotFromResident: (409, "This message was sent by the office"),
     MessageChanged: (409, "The message changed after it was drafted"),
     HasDraft: (409, "This message has a ticket draft. Approve or reject that"),
+    ClaimsDecision: (422, "A ticket cannot say that something is waived or approved"),
+    NotYourUnit: (403, "This is not one of your units"),
+    NoSuchUnit: (404, "There is no such unit"),
+    ToolsUnavailable: (503, "The office tools cannot be reached"),
     WrongStatus: (409, "The action was already decided the other way"),
     InvalidDraft: (502, "The model gave no valid draft"),
-    FileNotFoundError: (503, "The messages are missing. Run python -m ingest first"),
+    FileNotFoundError: (
+        503,
+        "The office files are missing. Run python -m ingest first",
+    ),
     psycopg.errors.UndefinedTable: (503, "Run python -m agent setup first"),
     psycopg.Error: (503, "The database is not ready"),
 }

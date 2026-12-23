@@ -5,11 +5,12 @@ from typing import NamedTuple
 
 import psycopg
 
-from agent.actions import action_id_for
+from agent.actions import action_id_for, apply
 from agent.draft import Drafter, NotFromResident
 from agent.graph import State, build_graph, checkpoints, run, text_of
 from agent.messages import UnknownMessage, read_message
 from agent.models import Action, TicketDecision, clean
+from agent.store import get_action
 
 # Any fixed number works, as long as no other two-number lock in this database uses it.
 RUN_LOCK = 7_204
@@ -50,10 +51,23 @@ def continue_run(
             conn.execute("SELECT pg_advisory_unlock(%s, hashtext(%s))", lock)
 
 
+def finish(conn: psycopg.Connection, setup: Setup, action_id: str) -> Action:
+    """After the manager's decision. A draft from a message has a run that waits. A
+    ticket that a person asked for has none, so it is created here."""
+    action = get_action(conn, action_id)
+    if action.payload.message_id:
+        continue_run(conn, setup, action.payload.message_id, action_id)
+    elif action.status == "approved":
+        apply(conn, action_id)
+    return get_action(conn, action_id)
+
+
 def source_text(action: Action, messages: Path) -> str | None:
     """The resident's own words, or None if they are no longer the text that the draft
-    was made from."""
+    was made from, or if there was no message."""
     message_id = action.payload.message_id
+    if message_id is None:
+        return None
     try:
         message = read_message(message_id, messages)
     except UnknownMessage:
